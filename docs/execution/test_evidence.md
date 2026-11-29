@@ -29,3 +29,11 @@ On November 22, 2026, the production homepage returned `500 FUNCTION_INVOCATION_
 ## v0.4 baseline
 
 On Linux with Node 22.23.1, npm ci, npm test (31 passing), npm run test:browser, and node examples/labels.ts passed. The upstream recorded three discovery requests and two canonical label-1 calls.
+
+## v0.5 filesystem integration
+
+Verified implementation commit `c5a771a` in a separate clean Linux checkout. Both lockfiles installed with `npm ci`. The host ran Node v22.23.1 and the unmodified filesystem server 2.4.1 ran under Node v24.22.3 with read-only mode and confined roots.
+
+- The dedicated filesystem check passed. The direct control read both disposable files. In the primary mediated sequence the wire observer counted exactly two read_text_file requests, both for file-1, and correlated both responses. Rejected requests added zero forwards.
+- Separate boundary checks accepted an empty replacement and a 4,096-byte multibyte replacement, and rejected oversized and missing files. The harness verified upstream process exit. Counts measure MCP messages in the controlled tree.
+- `npm test` passed type checking and all 31 Node tests. `npm run test:browser` passed both replays, downloads and mobile layout. `node examples/labels.ts` produced an allowed read and a denied read. The verification checkout remained clean.
