@@ -10,7 +10,8 @@
     "check": "tsc --noEmit",
     "test": "npm run check && node --test",
     "test:browser": "node checks/browser.mjs",
-    "start": "node src/server.ts"
+    "start": "node src/server.ts",
+    "test:filesystem": "node checks/filesystem/verify.ts"
   },
   "devDependencies": {
     "@types/node": "22.20.5",

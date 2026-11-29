@@ -17,3 +17,7 @@ An official SDK client can discover and invoke the shared label tool over stdio.
 ## v0.4 local authorization proxy
 
 The local stdio proxy exposes one mapped label reader from an independent synthetic process. Verification counts discovery and execution in that process and checks contract drift, session teardown, and single-attempt forwarding.
+
+## v0.5 third-party filesystem verification
+
+Linux verification runs an unmodified, separately locked filesystem MCP server over stdio. A host-owned logical ID maps to one checked file location. Direct controls and a protocol observer verify selective forwarding in a disposable tree.

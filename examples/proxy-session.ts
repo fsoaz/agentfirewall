@@ -22,6 +22,35 @@ const timeout = 5000;
 export async function createProxy(configuration = proxyConfig) {
   const config = structuredClone(configuration);
   const aliases = new Map<string, string>(Object.entries(config.aliases));
+  return mappedProxy(config, {
+    tool: "labels.read", field: "label",
+    resolve: (selector) => aliases.get(selector),
+    arguments: (id) => ({ id }),
+    text(result) {
+      if (!(hasExactKeys(result, "content") || hasExactKeys(result, "content", "isError") && result.isError === false)
+          || !Array.isArray(result.content) || result.content.length !== 1) throw new Error();
+      const item = result.content[0];
+      if (!hasExactKeys(item, "type", "text") || item.type !== "text" || typeof item.text !== "string"
+          || !item.text.length || Buffer.byteLength(item.text) > config.maxTextBytes) throw new Error();
+      return item.text;
+    },
+  });
+}
+
+interface Mapping {
+  tool: string;
+  field: string;
+  resolve(selector: string): string | undefined;
+  arguments(id: string): Record<string, string>;
+  text(result: unknown): string;
+}
+
+export async function mappedProxy(configuration: {
+  command: string; args: string[]; name: string; inputSchema: unknown; outputSchema: unknown;
+  grant: Readonly<Record<string, readonly string[]>>;
+}, definition: Mapping) {
+  const config = structuredClone(configuration);
+  const mapping = { ...definition };
   const client = new Client({ name: "agentfirewall-proxy", version: "0.4.0" });
   const transport = new StdioClientTransport({ command: config.command, args: config.args, stderr: "ignore" });
   const evidence: Forwarding[] = [];
@@ -70,15 +99,11 @@ export async function createProxy(configuration = proxyConfig) {
       if (!active) throw new Error();
       await verify();
       if (!active) throw new Error();
+      const args = mapping.arguments(id);
       evidence[index] = "attempted";
-      const result: unknown = await client.request({ method: "tools/call", params: { name: config.name, arguments: { id } } }, { timeout });
+      const result: unknown = await client.request({ method: "tools/call", params: { name: config.name, arguments: args } }, { timeout });
       evidence[index] = "response";
-      if (!(hasExactKeys(result, "content") || hasExactKeys(result, "content", "isError") && result.isError === false)
-          || !Array.isArray(result.content) || result.content.length !== 1) throw new Error();
-      const item = result.content[0];
-      if (!hasExactKeys(item, "type", "text") || item.type !== "text" || typeof item.text !== "string"
-          || !item.text.length || Buffer.byteLength(item.text) > config.maxTextBytes) throw new Error();
-      return item.text;
+      return mapping.text(result);
     } catch {
       await close();
       throw new Error("Forwarding failed");
@@ -90,18 +115,20 @@ export async function createProxy(configuration = proxyConfig) {
     await verify();
     if (!active) throw new Error();
     const gateway = new AuthorizationGateway([defineTool({
-      name: "labels.read",
+      name: mapping.tool,
       validate(args) {
-        if (hasExactKeys(args, "label") && typeof args.label === "string") return { selector: args.label, payload: null };
+        if (!hasExactKeys(args, mapping.field)) return undefined;
+        const selector = args[mapping.field];
+        if (typeof selector === "string") return { selector, payload: null };
       },
-      resolve: (selector) => aliases.get(selector),
+      resolve: mapping.resolve,
       execute(_run, id) {
         const operation = tail.then(() => forward(id));
         tail = operation.then(() => {}, () => {});
         return operation;
       },
     })]);
-    const session = createSession(gateway, config.grant);
+    const session = createSession(gateway, config.grant, mapping.tool, mapping.field);
     release = session.release;
     session.server.onclose = () => { void close()?.catch(() => console.error("Proxy shutdown failed")); };
     return { server: session.server, close, evidence: () => [...evidence] };

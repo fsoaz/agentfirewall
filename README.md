@@ -81,3 +81,17 @@ Each connection launches a separate synthetic label store over stdio. The host c
 The proxy checks fresh discovery at startup and before each authorized forward. A mismatch invalidates the session and requires reconnecting. These checks detect advertised changes. The host trusts the upstream executable and its implementation, which can change between discovery and execution. Use trusted local executables with the permissions they require.
 
 The cross-process verification recorded three discoveries and two upstream executions for an allow–deny–allow sequence with additional rejected inputs. Both executions used canonical ID `label-1`. Interrupted calls are never retried. After a send attempt, connection loss leaves the upstream effect unknown.
+
+### Verify the filesystem integration on Linux
+
+Use Node 22.18+ for the gateway and set `NODE24_BIN` to the absolute path of a separate Node 24 executable. From the repository root:
+
+```sh
+npm ci
+"$NODE24_BIN" "$(realpath "$(command -v npm)")" ci --prefix checks/filesystem
+NODE24_BIN="$NODE24_BIN" npm run test:filesystem
+```
+
+The check starts the locked filesystem server 2.4.1 with a temporary root, read-only mode, and confined roots. Both control files are readable directly. Through the proxy, only the granted logical file ID is readable. A separate stdio observer counts forwarded tool requests and correlates their responses without recording file contents.
+
+The grant identifies a location in a harness-controlled tree. A regular file replaced between calls remains eligible after fresh metadata checks. The fixture excludes symlinks, multiply linked files, non-regular files, and files larger than 4,096 bytes. Returned UTF-8 text is checked separately. The harness controls the tree during each call; the upstream opens the path in its own process. The evidence measures MCP messages, not OS file opens.
