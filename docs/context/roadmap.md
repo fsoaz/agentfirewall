@@ -21,3 +21,7 @@ The local stdio proxy exposes one mapped label reader from an independent synthe
 ## v0.5 third-party filesystem verification
 
 Linux verification runs an unmodified, separately locked filesystem MCP server over stdio. A host-owned logical ID maps to one checked file location. Direct controls and a protocol observer verify selective forwarding in a disposable tree.
+
+## v0.6 local developer CLI
+
+The locally installable JavaScript CLI validates a versioned JSON configuration, verifies upstream prerequisites and discovery, and serves the existing filesystem mapping over stdio.

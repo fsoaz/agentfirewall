@@ -10,6 +10,46 @@ flowchart LR
   Gateway -.->|"Denied (Zero dispatch)"| Audit["Decision Trail & Telemetry"]
 ```
 
+## Install the filesystem CLI on Linux
+
+The CLI runs on Node 22.18 or later. The verified upstream uses Node 24.x. From the source checkout, run `npm ci` and `npm pack` to produce `agent-firewall-0.6.0.tgz`. In a separate consumer project, install the tarball with `npm install --omit=dev /absolute/path/to/agent-firewall-0.6.0.tgz`. Install the upstream separately using Node 24 and `npm install --save-exact @modelcontextprotocol/server-filesystem@2.4.1` in its own project. Keep its lockfile for subsequent installs.
+
+Create a trusted local `firewall.json` and a sibling `documents/` directory containing small regular files named `approved.txt` and `restricted.txt`. Replace the two absolute paths with your Node 24 executable and the installed upstream entry point.
+
+```json
+{
+  "version": 1,
+  "mapping": "filesystem.read.v1",
+  "upstream": {
+    "node": "/absolute/path/to/node24",
+    "entry": "/absolute/upstream/node_modules/@modelcontextprotocol/server-filesystem/dist/index.js"
+  },
+  "root": "./documents",
+  "resources": {"public-document": "approved.txt", "private-document": "restricted.txt"},
+  "grants": {"files.read": ["public-document"]}
+}
+```
+
+From the consumer project:
+
+```sh
+./node_modules/.bin/agentfirewall validate --config /absolute/path/to/firewall.json
+./node_modules/.bin/agentfirewall doctor --config /absolute/path/to/firewall.json
+```
+
+Validation is offline. Both doctor and serve execute the operator-configured programs, check the installed package and verify discovery. Use only configurations and executables you trust. Keep the root under operator control during each read. Files can be replaced between calls. The upstream opens files in its own process. The mapping enforces containment, rejects links and non-regular files, and limits accepted files and text to 4,096 bytes.
+
+Configure your local MCP host using absolute paths:
+
+```json
+{"mcpServers":{"agentfirewall":{
+  "command":"/absolute/consumer/node_modules/.bin/agentfirewall",
+  "args":["serve","--config","/absolute/path/to/firewall.json"]
+}}}
+```
+
+Call `files.read` with `{"fileId":"public-document"}` for an allowed read. The private ID returns `RESOURCE_NOT_GRANTED`. Restart the server to apply policy edits. Exit codes are 0 for success, 1 for policy or runtime failure, and 2 for invalid command usage.
+
 ## Run locally
 
 Requires Node.js 22.18 or later.
