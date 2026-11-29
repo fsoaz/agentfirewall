@@ -49,3 +49,21 @@ The demo covers two independent authorization decisions under replay. The marked
 - `web/` — Single-page dashboard interface and client logic.
 - `checks/` & `test/` — Node test suite (`*.test.ts`) and Playwright browser integration checks.
 - `docs/` — [Architecture and threat model](docs/context/architecture.md) and [verification results](docs/execution/test_evidence.md).
+
+### Embed the authorization gateway
+
+Run `node examples/labels.ts` for a custom tool that authorizes an alias for one label and denies access to another. Import `AuthorizationGateway` and `defineTool` from `src/core.ts`. Register tools at construction and create each run with a server-owned map of tool names to canonical resource IDs. Empty grants authorize nothing. Unknown grant tool names and duplicate registrations are configuration errors.
+
+Validators and resolvers are trusted pre-authorization callbacks. Validate the exact argument shape and separate the selector from a structured-cloneable payload. Resolve using metadata only. Perform protected reads and writes inside the adapter, selecting the resource exclusively by its authorized canonical ID. The host controls callback closure state and must keep tool names and canonical IDs suitable for the journal.
+
+Use `journal(runId)` for a snapshot of decisions and execution outcomes while the run is active. Release closes admission immediately, including pending resolution. An adapter already entered can finish. Calling release again is safe.
+
+### Connect a local MCP host
+
+Run `npm ci` first. Configure the host to launch `node` with the absolute path to the server. For hosts accepting an `mcpServers` configuration, generate the JSON from the repository root with:
+
+```sh
+node -e 'console.log(JSON.stringify({mcpServers:{agentfirewall:{command:process.execPath,args:[require("node:path").resolve("examples/mcp-server.ts")]}}},null,2))'
+```
+
+The host starts the same entry point as `node examples/mcp-server.ts` and communicates over stdio. Discover `labels.read` and call it with `{"label":"ready"}` to receive `Ready`. Calling with `{"label":"label-2"}` returns the tool error `RESOURCE_NOT_GRANTED`. Each connection owns one server-configured run over synthetic labels. Closing the connection releases it.

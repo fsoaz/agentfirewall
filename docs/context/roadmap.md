@@ -6,8 +6,10 @@
 - Benign and suspicious offline replays with independent execution evidence.
 - Local dashboard, versioned JSON export, and automated verification.
 
-## Possible follow-on work
+## v0.2 embeddable core
 
-A future MCP integration could translate protocol tool calls into the existing gateway entry point and test that the same grant checks apply. This is an unscheduled follow-on option.
+Hosts register typed tools and issue per-run grants. The direct labels example exercises canonical resource resolution and dispatch.
 
-Live models, general-purpose detection, configurable policies, durable storage, and public deployment authentication are outside v0.1. See the [v0.1 product claims](product.md).
+## v0.3 local MCP integration
+
+An official SDK client can discover and invoke the shared label tool over stdio. Authorization remains in the embedded gateway. Verification covers synthetic data and local connections. Remote deployments and external pilot workloads are future work.
