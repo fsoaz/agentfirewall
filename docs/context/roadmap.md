@@ -13,3 +13,7 @@ Hosts register typed tools and issue per-run grants. The direct labels example e
 ## v0.3 local MCP integration
 
 An official SDK client can discover and invoke the shared label tool over stdio. Authorization remains in the embedded gateway. Verification covers synthetic data and local connections. Remote deployments and external pilot workloads are future work.
+
+## v0.4 local authorization proxy
+
+The local stdio proxy exposes one mapped label reader from an independent synthetic process. Verification counts discovery and execution in that process and checks contract drift, session teardown, and single-attempt forwarding.

@@ -25,3 +25,7 @@ On November 22, 2026, the production homepage returned `500 FUNCTION_INVOCATION_
 | --- | --- |
 | `vercel build --prod --standalone` with Vercel CLI 66.2.0 | Built the function with the dashboard HTML, CSS, and JavaScript. Both Chromium replay flows passed against the packaged server, including the download checks. |
 | Production smoke test on `61ccd37` | `/`, `/style.css`, and `/app.js` returned HTTP 200 with the expected content types. `POST /api/replays` returned HTTP 200 and a schema v1 report with all four invariants passing for each scenario. [Production deployment](https://vercel.com/francisco-soares-projects-14324a04/agentfirewall/Fr8ViQA14GLffs13w5pRcbRubMC8). |
+
+## v0.4 baseline
+
+On Linux with Node 22.23.1, npm ci, npm test (31 passing), npm run test:browser, and node examples/labels.ts passed. The upstream recorded three discovery requests and two canonical label-1 calls.

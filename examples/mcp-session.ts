@@ -5,9 +5,9 @@ function content(text: string, isError = false) {
   return { content: [{ type: "text" as const, text }], isError };
 }
 
-export function createSession(gateway = createLabelGateway()) {
+export function createSession(gateway = createLabelGateway(), grant: Readonly<Record<string, readonly string[]>> = labelGrant) {
   const server = new Server({ name: "agentfirewall", version: "0.3.0" }, { capabilities: { tools: {} } });
-  const run = gateway.createRun(labelGrant);
+  const run = gateway.createRun(grant);
   const release = () => gateway.release(run);
   server.onclose = release;
   server.setRequestHandler("tools/list", () => ({ tools: [{

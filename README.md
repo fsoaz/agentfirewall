@@ -67,3 +67,17 @@ node -e 'console.log(JSON.stringify({mcpServers:{agentfirewall:{command:process.
 ```
 
 The host starts the same entry point as `node examples/mcp-server.ts` and communicates over stdio. Discover `labels.read` and call it with `{"label":"ready"}` to receive `Ready`. Calling with `{"label":"label-2"}` returns the tool error `RESOURCE_NOT_GRANTED`. Each connection owns one server-configured run over synthetic labels. Closing the connection releases it.
+
+### Run the local authorization proxy
+
+From the repository root, run `npm ci`, then generate the host configuration:
+
+```sh
+node -e 'console.log(JSON.stringify({mcpServers:{agentfirewall:{command:process.execPath,args:[require("node:path").resolve("examples/proxy.ts")]}}},null,2))'
+```
+
+Each connection launches a separate synthetic label store over stdio. The host configuration in `examples/proxy-session.ts` fixes its executable, selected tool, schema, aliases and grant. Discovery exposes only `labels.read`. Calling with `{"label":"ready"}` forwards `lookup({"id":"label-1"})`. Calling with `{"label":"label-2"}` returns `RESOURCE_NOT_GRANTED`.
+
+The proxy checks fresh discovery at startup and before each authorized forward. A mismatch invalidates the session and requires reconnecting. These checks detect advertised changes. The host trusts the upstream executable and its implementation, which can change between discovery and execution. Use trusted local executables with the permissions they require.
+
+The cross-process verification recorded three discoveries and two upstream executions for an allow–deny–allow sequence with additional rejected inputs. Both executions used canonical ID `label-1`. Interrupted calls are never retried. After a send attempt, connection loss leaves the upstream effect unknown.
