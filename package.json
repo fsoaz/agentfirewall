@@ -1,6 +1,6 @@
 {
   "name": "agent-firewall",
-  "version": "0.1.0",
+  "version": "0.6.0",
   "private": true,
   "type": "module",
   "engines": {
@@ -10,11 +10,28 @@
     "check": "tsc --noEmit",
     "test": "npm run check && node --test",
     "test:browser": "node checks/browser.mjs",
-    "start": "node src/server.ts"
+    "start": "node src/server.ts",
+    "test:filesystem": "node checks/filesystem/verify.ts",
+    "build": "tsc -p tsconfig.build.json",
+    "prepack": "npm run build",
+    "test:cli": "npm run build && node checks/installed-cli.mjs"
   },
   "devDependencies": {
     "@types/node": "22.20.5",
     "playwright": "1.64.1",
     "typescript": "5.9.3"
-  }
+  },
+  "dependencies": {
+    "@modelcontextprotocol/client": "2.4.0",
+    "@modelcontextprotocol/server": "2.4.0",
+    "jsonc-parser": "3.3.1"
+  },
+  "bin": {
+    "agentfirewall": "dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ]
 }

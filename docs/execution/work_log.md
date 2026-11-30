@@ -7,5 +7,9 @@
 | v0.1 verification | Verified the gateway, API, and dashboard. The suspicious replay produced two denials with zero protected reads and zero sink writes. |
 | Documentation update | Filled in the product, roadmap, API, testing, and execution records and repeated the automated checks. |
 | Vercel startup fix | Exported the HTTP server as the default entry point and verified the packaged dashboard and production replay API. |
+| v0.2–v0.3 | Extracted the embeddable gateway and exercised the shared label tool through an official MCP stdio client. |
+| v0.4 | Verified the proxy against an independent synthetic upstream, including single-attempt forwarding and contract drift. |
+| v0.5 | Verified per-file grants with an unmodified filesystem server and a separate wire observer. Tagged the verified baseline locally. |
+| v0.6 | Packaged the CLI and verified JSON policy validation, diagnostics, installed serving, and restart semantics from a separate consumer project. |
 
-See [review notes](review_notes.md) and [test evidence](test_evidence.md).
+See [v0.1 review notes](review_notes.md) and [test evidence](test_evidence.md).
