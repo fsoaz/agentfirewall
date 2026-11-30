@@ -1,5 +1,9 @@
 # Verification results
 
+The latest [installed CLI verification](#v06-installed-cli) covers the v0.6 tarball. Earlier sections preserve the commands and counts for their respective milestones.
+
+## v0.1 replay baseline
+
 Local checks ran with Node.js 22.23.1 and Playwright Chromium.
 
 | Check | Result |

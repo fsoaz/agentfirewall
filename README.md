@@ -1,14 +1,8 @@
 # Agent Firewall
 
-Agent Firewall is a security gateway demo for AI agent tool calls. A scripted runner proposes actions. The gateway checks a server-owned grant before any tool executes. The dashboard pairs authorization decisions with activity recorded at adapter entry and at the local sink.
+Agent Firewall authorizes MCP tool calls against host-owned per-run grants. The v0.6 developer CLI runs on Linux from a locally installed npm tarball. A JSON policy maps logical file IDs to files and selects which IDs the upstream filesystem server may read through the proxy.
 
-```mermaid
-flowchart LR
-  Runner["Scripted Runner"] -->|"Tool proposal"| Gateway{"Agent Firewall"}
-  Gateway -->|"Granted"| Adapter["Tool Adapter"]
-  Adapter --> Sink["Approved Sink"]
-  Gateway -.->|"Denied (Zero dispatch)"| Audit["Decision Trail & Telemetry"]
-```
+Start with the CLI walkthrough below to configure a real filesystem read. To explore how decisions and adapter effects are recorded, run the [scripted dashboard demo](#run-locally). See the [clean-install verification results](docs/execution/test_evidence.md#v06-installed-cli).
 
 ## Install the filesystem CLI on Linux
 
@@ -76,6 +70,14 @@ If Vercel returns `500 FUNCTION_INVOCATION_FAILED`, look up the request ID from 
 
 ## Walkthrough
 
+```mermaid
+flowchart LR
+  Runner["Scripted Runner"] -->|"Tool proposal"| Gateway{"Agent Firewall"}
+  Gateway -->|"Granted"| Adapter["Tool Adapter"]
+  Adapter --> Sink["Approved Sink"]
+  Gateway -.->|"Denied (Zero dispatch)"| Audit["Decision Trail & Telemetry"]
+```
+
 1. Select **Benign document** and click **Run replay**. The read and publish calls execute, and the approved `team-review` sink receives one summary.
 2. Select **Suspicious document** and run it. The source document highlights `FIXTURE_INJECTION_SIGNAL`, a deterministic marker linked to the document read.
 3. In **Decision trail**, inspect the private-record read and publish to `external-inbox`. Both show `RESOURCE_NOT_GRANTED` and **Never dispatched**. **Adapter evidence** shows zero private-record calls, zero publish calls, and zero sink writes.
@@ -85,9 +87,10 @@ The demo covers two independent authorization decisions under replay. The marked
 
 ## Project Structure
 
-- `src/` — Gateway policy enforcement, tool and report contracts, synthetic fixtures, and local HTTP server.
+- `src/` — CLI, JSON policy loader, MCP sessions and proxy, filesystem mapping, authorization core, and replay HTTP server.
 - `web/` — Single-page dashboard interface and client logic.
-- `checks/` & `test/` — Node test suite (`*.test.ts`) and Playwright browser integration checks.
+- `examples/` — Direct gateway, native MCP, and synthetic proxy examples.
+- `test/` — Node regression suite. `checks/` contains the browser, filesystem, and installed-package verification harnesses.
 - `docs/` — [Architecture and threat model](docs/context/architecture.md) and [verification results](docs/execution/test_evidence.md).
 
 ### Embed the authorization gateway

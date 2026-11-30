@@ -1,6 +1,12 @@
-# Agent Firewall v0.1
+# Agent Firewall v0.6
 
-Agent Firewall is an offline, scripted security gateway demo for technical reviewers. It demonstrates that a server-owned grant can block an unauthorized tool call before the adapter executes. The demo uses synthetic documents and records and an in-memory sink.
+The developer-facing alpha provides a locally installable CLI for one Linux filesystem integration. Operators validate a trusted JSON policy, check prerequisites with `doctor`, and expose `files.read` to an MCP host with `serve`. The grant applies to logical file IDs in an operator-controlled directory. The verified upstream is filesystem server 2.4.1 under Node 24.x.
+
+The installed-package evaluation verified selective forwarding, policy lifetime and grant reversal after restart. External developer adoption and use in production remain unverified. [Installation guide](../../README.md#install-the-filesystem-cli-on-linux) · [Measured results](../execution/test_evidence.md#v06-installed-cli)
+
+## Scripted replay demonstration
+
+The original dashboard is an offline, scripted security gateway demo for technical reviewers. It demonstrates that a server-owned grant can block an unauthorized tool call before the adapter executes. The demo uses synthetic documents and records and an in-memory sink.
 
 | Replay | Authorization | Independently observed effects |
 | --- | --- | --- |

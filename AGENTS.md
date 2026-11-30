@@ -2,7 +2,7 @@
 
 ## Project Structure
 
-- `src/` contains the TypeScript gateway, tool and report contracts, synthetic fixtures, scripted replays, and local HTTP server.
+- `src/` contains the installed CLI, JSON policy loader, shared MCP runtime, filesystem mapping, TypeScript gateway, tool and report contracts, synthetic fixtures, scripted replays, and local HTTP server.
 - `web/` contains the dashboard HTML, CSS, and JavaScript. `test/` contains Node tests, and `checks/browser.mjs` exercises the dashboard with Playwright.
 - `docs/` describes the product, architecture, API, and verification evidence. The root `README.md` includes the demo walkthrough.
 
@@ -15,6 +15,9 @@ Use Node.js 22.18 or later. Node runs the TypeScript entry point directly.
 - `npm run check` type-checks the TypeScript without emitting files.
 - `npm test` runs the type check and Node test suite.
 - `npx playwright install chromium` installs the browser used by `npm run test:browser`.
+
+- `npm run build` emits the JavaScript CLI into `dist/`. `npm pack` packages it for local installation.
+- `npm run test:filesystem` and `npm run test:cli` require the separate Linux filesystem fixture and `NODE24_BIN`. See the README for setup.
 
 ## Coding Style and Gateway Boundaries
 

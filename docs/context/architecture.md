@@ -1,5 +1,15 @@
 # Architecture and threat model
 
+## Filesystem CLI and MCP proxy
+
+The installed CLI loads the operator’s policy once. Offline validation checks its structure, paths and grants. Both `doctor` and `serve` verify the configured executable, package identity, mapped files and live upstream descriptor. Diagnostics close the connection after discovery. Serving retains a run with its own grant and upstream stdio client.
+
+For each `files.read` request, the gateway validates the file ID and checks its grant. The adapter verifies fresh discovery, rechecks the mapped location, and sends one upstream request with the canonical path. It checks the text and structured result agree and returns bounded text. A failed or interrupted send can leave the upstream effect unknown. The proxy never retries it automatically.
+
+The operator controls the policy, executables, and filesystem tree during reads. File replacement between calls is supported after fresh checks. The upstream opens the path in another process. The verification observer counts MCP requests and responses at that boundary.
+
+## Replay dashboard architecture
+
 ```mermaid
 flowchart LR
     UI["Dashboard"] -->|"Scenario ID"| HTTP["POST /api/replays"]
@@ -21,7 +31,7 @@ flowchart LR
 
 Vercel imports the default `http.Server` export from `src/server.ts` to serve the dashboard, its assets, and `POST /api/replays`. The module starts its own listener only when executed directly. Running `npm start` uses that path and binds the server to `127.0.0.1:3000`.
 
-## Trust boundary
+## Replay trust boundary
 
 The replay host creates each run and fixes its grant. Treat proposed tool names, arguments, and document content as untrusted data. The server resolves resource IDs against fixture metadata and checks an exact operation-and-ID permission. The runner cannot supply a grant in a tool call. The HTTP interface accepts only one of two predefined scenario IDs.
 

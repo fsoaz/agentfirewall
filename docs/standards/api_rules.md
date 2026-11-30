@@ -1,5 +1,11 @@
 # API contract
 
+## Installed CLI and filesystem MCP interface
+
+Run `agentfirewall <validate|doctor|serve> --config <file>`. Exit codes are 0 for success, 1 for configuration or runtime failure, and 2 for usage errors. The [installation walkthrough](../../README.md#install-the-filesystem-cli-on-linux) includes the version 1 JSON policy and MCP host command.
+
+The filesystem session advertises `files.read` with exactly one string argument, `fileId`. The operator selects the mapping and grants. A successful read returns one MCP text item containing up to 4,096 UTF-8 bytes. A known, eligible file outside the grant returns `isError: true` with `RESOURCE_NOT_GRANTED`. Unknown tool names produce a protocol error. Policy edits take effect when the process restarts.
+
 ## Local HTTP
 
 `POST /api/replays` accepts `application/json` with a body of up to 1,024 bytes. The JSON object has exactly one field, `scenarioId`, set to `"benign"` or `"suspicious"`.
@@ -8,7 +14,7 @@
 { "scenarioId": "suspicious" }
 ```
 
-HTTP 200 returns a [v1 report](../context/architecture.md#public-report-v1), including any tool denials. The dashboard at `GET /` downloads the report it received. Grant creation and individual tool calls are internal interfaces.
+HTTP 200 returns a [v1 report](../context/architecture.md#public-report-v1), including any tool denials. The dashboard at `GET /` downloads the report it received. The HTTP interface accepts scripted scenario IDs. Programmatic hosts use the gateway directly and MCP clients use the advertised tool interface.
 
 | Status | Error code | Condition |
 | --- | --- | --- |
