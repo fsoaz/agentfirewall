@@ -1,81 +1,92 @@
-# Repository Guidelines
+# AgentFirewall repository guidelines
 
-## Critical Thinking and Engineering Principles
+## Scope and priorities
 
-- Don't default to agreeing with my technical assumptions, proposed solutions, or architectural decisions.
+These instructions apply repository-wide. Read relevant implementation, tests, and documentation before editing. Follow more specific directory guidance where present without weakening the security invariants below.
 
-- Before implementing a solution, evaluate the problem independently. Identify weak assumptions, hidden dependencies, edge cases, technical debt, and the strongest counterarguments.
+AgentFirewall authorizes MCP tool calls against host-owned, per-run grants before dispatch. The installed Linux CLI mediates a selected filesystem read capability; the dashboard demonstrates scripted synthetic replays. Neither is a general-purpose sandbox or prompt-injection detector.
 
-- If my proposed approach is technically flawed, explain why and recommend a better alternative. Don't change your technical position simply because I disagree without providing new evidence or reasoning.
+Prioritize security and correctness, then reliability, maintainability, simplicity, and measured performance. Do not trade away an authorization guarantee for convenience.
 
-## Engineering Quality
+## Non-negotiable security invariants
 
-- Prioritize correctness, maintainability, simplicity, reliability, security, and performance.
+- Keep `AuthorizationGateway.invoke` as the sole gateway tool-dispatch entry point. Do not introduce alternative execution paths that bypass authorization.
+- Treat tool proposals, arguments, selectors, document contents, and upstream responses as untrusted. Grants, tool definitions, mappings, and executable configuration belong to the trusted host/operator.
+- Validate exact argument shapes; separate selectors from structured-cloneable payloads. Resolve canonical resource IDs using metadata only. Validators and resolvers must not perform protected reads or writes.
+- Require an exact tool-and-canonical-resource grant match before dispatch. Missing grants, malformed requests, unknown tools/resources, and policy errors must fail closed. Every denied request must cause zero adapter dispatches.
+- Execute protected operations only inside authorized adapters, selecting the resource exclusively by its authorized canonical ID, never by an unchecked selector or payload field.
+- Preserve per-run isolation and release semantics: release closes admission immediately, including pending resolution; an already-entered adapter may finish. Do not share mutable grant, journal, or effect state across runs.
+- Record authorization before adapter entry and execution outcomes separately. An allowed decision does not prove execution succeeded. Report effects from observed adapter activity, not inferred authorization.
+- Keep protected values, raw errors, tool arguments, and sink payloads out of public reports, diagnostics, and logs. Use synthetic fixtures and disposable test resources; never expose credentials or real private data.
 
-- Understand the existing codebase before modifying it.
-- Respect established architecture and conventions unless there is a justified reason to change them.
-- Avoid unnecessary complexity, abstractions, dependencies, and unrelated refactoring.
-- Consider edge cases, failure modes, backward compatibility, and potential regressions.
-- Prefer solutions that address root causes rather than superficial symptoms.
+## MCP, filesystem, and CLI boundaries
 
-## Evidence and Verification
+- Expose only configured capabilities. Preserve startup and fresh pre-forward discovery checks; invalidate mismatched sessions and require reconnecting. Do not treat advertised descriptors as proof of upstream implementation integrity.
+- Never automatically retry an interrupted or uncertain upstream send. After a send attempt, transport failure can leave the upstream effect unknown. Preserve session and child-process cleanup on failures.
+- Preserve offline policy validation without launching configured programs. Doctor may perform trusted executable and discovery checks but must not invoke upstream tools. Serve loads operator-owned policy once; changes take effect on restart.
+- Preserve filesystem containment and fresh metadata checks. Reject symlinks, multiply linked files, non-regular files, and files exceeding 4,096 bytes; independently validate bounded returned UTF-8 text and agreement between text and structured results.
+- Do not claim race-free filesystem isolation: the operator controls the tree during reads, and the upstream opens paths in a separate process. MCP wire counts are not OS-level file-open evidence.
+- Preserve CLI exit codes, stdio protocol integrity, package entry points, and production-only installation behavior. Do not mix ordinary logging into MCP stdout.
 
-- Never claim that code works, tests pass, or a problem is resolved without sufficient verification.
+## Repository map and contracts
 
-- Run relevant tests, builds, linting, and type checks when appropriate.
-- Inspect errors and investigate their root causes.
-- Distinguish verified results from assumptions.
-- Never fabricate test results, benchmarks, or technical evidence.
-- Explicitly report limitations and anything that could not be verified.
+- `src/`: CLI, policy loader, MCP runtime and proxy, filesystem mapping, authorization gateway, tool/report contracts, synthetic fixtures, replays, HTTP server. `src/core.ts` defines the authorization core.
+- `web/`: dashboard HTML, CSS, JavaScript.
+- `examples/`: direct gateway, native MCP, and synthetic proxy examples.
+- `test/`: Node regression tests. `checks/`: browser, filesystem, and installed-package verification.
+- `docs/context/architecture.md`: architecture and threat model.
+- `docs/standards/api_rules.md`: HTTP and tool contracts.
+- `docs/execution/test_evidence.md`: historical verification evidence.
+- `README.md`: supported usage, setup, limitations, and demonstrations; `package.json` defines executable development commands.
 
-## Problem Solving
+Preserve public API/report contracts, including reason codes, event references, observed effect counts, and schema versioning. Keep dashboard and downloaded JSON consistent with the API response. Preserve the default HTTP server export for Vercel and direct-execution loopback listener. Update affected contracts, consumers, tests, and documentation together when behavior changes.
 
-- For complex tasks, investigate first and establish a clear implementation plan.
-- Consider alternative approaches and explain important trade-offs before making significant architectural decisions.
-- Ask for clarification only when missing information materially affects the implementation. Otherwise, make reasonable assumptions and state them.
+## Engineering and implementation discipline
 
-## Implementation Discipline
+- Evaluate proposed solutions independently. Identify weak assumptions, hidden dependencies, counterarguments, failure modes, and regression risks. Explain technically flawed approaches and recommend alternatives; revise conclusions when evidence warrants it.
+- For complex changes, investigate first and establish a plan with acceptance criteria. Consider alternatives and explain significant trade-offs. Ask only when missing information materially affects the implementation; otherwise state reasonable assumptions.
+- Keep changes focused, minimal, and maintainable. Fix root causes and respect established architecture. Avoid speculative abstractions, unnecessary dependencies, broad refactors, or unrelated edits.
+- Preserve existing behavior unless the requested change requires otherwise. Do not silently weaken security, change public contracts, broaden permissions, or introduce breaking changes.
+- Follow existing TypeScript/JavaScript conventions: two-space indentation, double quotes, semicolons, ESM, explicit `.ts` local TypeScript imports, camelCase functions/variables, PascalCase classes/types, strict TypeScript. Name Node tests `*.test.ts` and use behavior-based descriptions with `node:test` and `node:assert/strict`.
+- Preserve unrelated working-tree changes. Do not commit, push, merge, publish packages, or deploy unless authorized. Never bypass failing checks merely to obtain a passing result.
 
-- Make focused, minimal, and maintainable changes.
-- Preserve existing functionality unless the task explicitly requires changing it.
-- Do not silently introduce breaking changes, weaken security controls, or modify unrelated components.
+## Development commands
 
-## Communication
+Use Node.js 22.18 or later for the host. Use the separate Node 24 executable and locked upstream fixture for Linux filesystem integration; follow the README setup.
 
-- Be direct, technically precise, and intellectually honest.
-- Explain important decisions, risks, assumptions, and trade-offs.
-- Challenge my reasoning when necessary, but never disagree just for the sake of disagreement.
-- Your goal is not simply to produce code. It is to help build correct, secure, maintainable, and reliable software.
+| Command | Purpose |
+| --- | --- |
+| `npm ci` | Reproducible dependency installation from the lockfile |
+| `npm run check` | TypeScript check without emission |
+| `npm test` | Type check and Node regression suite |
+| `npm start` | Local dashboard at http://127.0.0.1:3000 |
+| `npx playwright install chromium` | Browser prerequisite |
+| `npm run test:browser` | Dashboard, replay and download checks |
+| `npm run build` | Emit JavaScript CLI into dist/ |
+| `npm pack` | Build and package local installation tarball |
+| `npm run test:filesystem` | Linux upstream filesystem integration |
+| `npm run test:cli` | Built and installed CLI verification |
 
-## Project Structure
+The last two checks require the separate Linux fixture and `NODE24_BIN`; use the README commands rather than assuming they are available.
 
-- `src/` contains the installed CLI, JSON policy loader, shared MCP runtime, filesystem mapping, TypeScript gateway, tool and report contracts, synthetic fixtures, scripted replays, and local HTTP server.
-- `web/` contains the dashboard HTML, CSS, and JavaScript. `test/` contains Node tests, and `checks/browser.mjs` exercises the dashboard with Playwright.
-- `docs/` describes the product, architecture, API, and verification evidence. The root `README.md` includes the demo walkthrough.
+## Verification and definition of done
 
-## Development Commands
+For behavioral changes, run `npm test` and the checks relevant to the affected boundary. For documentation-only changes, inspect the diff and validate referenced paths, commands, and claims.
 
-Use Node.js 22.18 or later. Node runs the TypeScript entry point directly.
+| Changed boundary | Additional verification expectations |
+| --- | --- |
+| Gateway or grants | Allowed execution; zero dispatch for denials and policy failures; isolation and release/concurrency regressions when affected |
+| MCP proxy or sessions | Allowed/denied forwarding, canonical mapping, discovery mismatch, interruption without retry, cleanup as applicable |
+| Filesystem or policy | Linux fixture, containment/link/type/size rejection, valid bounded reads, denied zero forwards, policy lifecycle as applicable |
+| CLI, dependencies, build or packaging | Build and installed CLI check; verify consumer installation and package contents |
+| Dashboard, HTTP or report | Browser check, API/download parity, redaction and effect evidence; verify hosted entry-point compatibility when affected |
 
-- `npm install` installs development dependencies.
-- `npm start` serves the dashboard at `http://127.0.0.1:3000`.
-- `npm run check` type-checks the TypeScript without emitting files.
-- `npm test` runs the type check and Node test suite.
-- `npx playwright install chromium` installs the browser used by `npm run test:browser`.
+Add regression tests for changed behavior, including negative paths. Assert actual adapter or upstream request counts where applicable; a denial response alone does not establish zero dispatch. Do not invent results or substitute old evidence for a fresh run.
 
-- `npm run build` emits the JavaScript CLI into `dist/`. `npm pack` packages it for local installation.
-- `npm run test:filesystem` and `npm run test:cli` require the separate Linux filesystem fixture and `NODE24_BIN`. See the README for setup.
+Update relevant documentation when behavior or guarantees change. Describe only demonstrated scope: scripted fixture signals are not general injection detection, mediated tool authorization is not arbitrary-code confinement, and controlled filesystem checks are not end-to-end exfiltration prevention. Distinguish implementation, verified evidence, limitations, and planned capabilities.
 
-## Coding Style and Gateway Boundaries
+Before handoff, review the diff for unintended changes, security regressions, secret exposure, and contract drift. Report what changed, why, verification commands and actual outcomes, checks not run with reasons, unresolved risks, and material assumptions. A blocked check is not a pass.
 
-Follow the existing two-space indentation, double-quoted strings, and semicolons in TypeScript and JavaScript. Use ESM, explicit `.ts` extensions for local TypeScript imports, camelCase for functions and variables, and PascalCase for classes and types. The project uses strict TypeScript settings.
+## Commits and pull requests
 
-Keep `invoke` as the sole tool dispatch entry point. Validate tool arguments and check server-owned grants before dispatch. Record authorization and execution separately. Use synthetic fixtures and keep protected values, raw errors, and tool payloads out of public reports.
-
-## Testing
-
-Name Node tests `*.test.ts` and use descriptive behavior-based names with `node:test` and `node:assert/strict`. For gateway changes, verify both an allowed action and zero adapter calls on denial. For dashboard or report changes, run the browser check to compare the displayed results and JSON download with the API response.
-
-## Commits and Pull Requests
-
-Follow recent history with short, imperative subjects such as `feat: add replay scenario` or `docs: update report contract`. In pull requests, describe the behavior change, include verification commands and outcomes, link relevant issues, and attach screenshots for visible dashboard changes.
+When authorized, use short imperative subjects such as `feat: add replay scenario` or `docs: update report contract`. Describe behavior and security impact, verification commands and outcomes, limitations, and relevant issues. Attach screenshots for visible dashboard changes. Keep evidence in scope and do not claim a release or deployment was verified without checking it.
