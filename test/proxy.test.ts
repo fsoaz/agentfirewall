@@ -6,6 +6,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import { test, type TestContext } from "node:test";
 import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
+import { AuthorizationGateway } from "../src/core.ts";
 import { createProxy, proxyConfig } from "../examples/proxy-session.ts";
 
 function fixture(t: TestContext) {
@@ -53,7 +54,7 @@ test("stdio proxy independently records three discoveries and two canonical call
   await exited(Number(f.events()[0]!.split(" ")[1]));
 });
 
-for (const state of ["missing", "duplicate", "drift", "hang", "exit", "retry", "malformed", "error"]) {
+for (const state of ["missing", "cursor", "pages", "slow-pages", "duplicate", "drift", "hang", "exit", "retry", "malformed", "error"]) {
   test("proxy invalidates the session on " + state, async (t) => {
     const f = fixture(t);
     const pending = createProxy(f.config);
@@ -73,6 +74,7 @@ for (const state of ["missing", "duplicate", "drift", "hang", "exit", "retry", "
       assert.deepEqual((await call()).content, [{ type: "text", text: "EXECUTION_FAILED" }]);
       f.mode("ok");
       assert.equal((await call()).isError, true);
+      if (state === "slow-pages") assert.equal(f.events().filter((line) => line === "list").length, 3);
       const sent = ["exit", "retry", "malformed", "error"].includes(state);
       assert.equal(f.events().filter((line) => line.startsWith("call")).length, Number(sent));
       assert.deepEqual(proxy.evidence(), [sent ? ["exit", "retry"].includes(state) ? "attempted" : "response" : "blocked"]);
@@ -102,5 +104,140 @@ test("closing one real proxy session leaves the other upstream usable", async ()
     assert.deepEqual(result.content, [{ type: "text", text: "Ready" }]);
   } finally {
     await Promise.all(clients.map((client) => client.close()));
+  }
+});
+
+test("forwarding history evicts old records and counts only actual protected sends", async (t) => {
+  const f = fixture(t);
+  const proxy = await createProxy(f.config);
+  const client = new Client({ name: "retention", version: "1" });
+  const [a, b] = InMemoryTransport.createLinkedPair();
+  try {
+    await proxy.server.connect(a);
+    await client.connect(b);
+    for (let i = 0; i < 1026; i++) {
+      const result = await client.callTool({ name: "labels.read", arguments: { label: "ready" } });
+      assert.equal(result.isError, false);
+    }
+    assert.equal(proxy.evidence().length, 1024);
+    assert.deepEqual(proxy.evidenceSummary(), { complete: false, total: 1026, attempts: 1026, responses: 1026, dropped: 2, oldest: 3, newest: 1026 });
+    assert.equal(f.events().filter((line) => line.startsWith("call")).length, 1026);
+  } finally {
+    await client.close();
+    await proxy.close();
+  }
+});
+
+for (const state of ["hang", "hold-call"]) {
+  test("closing during " + state + " drains admission and preserves wire evidence", async (t) => {
+    const f = fixture(t);
+    const proxy = await createProxy(f.config);
+    const client = new Client({ name: "close-check", version: "1" });
+    const [a, b] = InMemoryTransport.createLinkedPair();
+    try {
+      await proxy.server.connect(a);
+      await client.connect(b);
+      f.mode(state);
+      const call = () => client.callTool({ name: "labels.read", arguments: { label: "ready" } });
+      const pending = Array.from({ length: 17 }, call);
+      const busy = await call();
+      assert.deepEqual(busy.content, [{ type: "text", text: "SESSION_BUSY" }]);
+      const sent = state === "hold-call";
+      const observed = () => sent ? f.events().includes("call lookup label-1") : f.events().filter((line) => line === "list").length === 2;
+      for (let i = 0; i < 100 && !observed(); i++) await delay(10);
+      assert.ok(observed());
+      await Promise.all([proxy.close(), proxy.close()]);
+      assert.ok((await Promise.all(pending)).every((result) => result.isError));
+      assert.equal(f.events().filter((line) => line.startsWith("call")).length, Number(sent));
+      assert.deepEqual(proxy.evidence(), [sent ? "attempted" : "blocked"]);
+    } finally {
+      await client.close();
+      await proxy.close();
+    }
+  });
+}
+
+test("caller cancellation during discovery leaves the protected tool unsent", async (t) => {
+  const f = fixture(t);
+  const proxy = await createProxy(f.config);
+  const client = new Client({ name: "cancel-check", version: "1" });
+  const [a, b] = InMemoryTransport.createLinkedPair();
+  try {
+    await proxy.server.connect(a);
+    await client.connect(b);
+    f.mode("hang");
+    const controller = new AbortController();
+    const params = { name: "labels.read", arguments: { label: "ready" } };
+    const pending = client.callTool(params, { signal: controller.signal });
+    const reached = () => f.events().filter((event) => event === "list").length === 2;
+    for (let i = 0; i < 100 && !reached(); i++) await delay(10);
+    assert.ok(reached());
+    controller.abort();
+    await assert.rejects(pending);
+    f.mode("ok");
+    const result = await client.callTool(params);
+    assert.equal(result.isError, false);
+    assert.deepEqual(proxy.evidence(), ["blocked", "response"]);
+    assert.equal(f.events().filter((line) => line.startsWith("call")).length, 1);
+  } finally {
+    await client.close();
+    await proxy.close();
+  }
+});
+
+test("expired waiters never send and subsequent requests can use the session", async (t) => {
+  const f = fixture(t);
+  const proxy = await createProxy(f.config);
+  const client = new Client({ name: "expiry-check", version: "1" });
+  const [a, b] = InMemoryTransport.createLinkedPair();
+  try {
+    await proxy.server.connect(a);
+    await client.connect(b);
+    f.mode("slow-call");
+    const call = () => client.callTool({ name: "labels.read", arguments: { label: "ready" } });
+    const results = await Promise.all(Array.from({ length: 17 }, call));
+    const expired = results.filter((result) => result.isError);
+    assert.ok(expired.length > 0 && expired.length < 17);
+    for (const result of expired) {
+      assert.deepEqual(result.content, [{ type: "text", text: "QUEUE_EXPIRED" }]);
+    }
+    assert.equal(f.events().filter((line) => line.startsWith("call")).length, 17 - expired.length);
+    f.mode("stderr");
+    assert.deepEqual((await call()).content, [{ type: "text", text: "Ready" }]);
+  } finally {
+    await client.close();
+    await proxy.close();
+  }
+});
+
+test("cancellation at the SDK tool request boundary records zero wire sends", async (t) => {
+  const controller = new AbortController();
+  const invoke = AuthorizationGateway.prototype.invoke;
+  t.mock.method(AuthorizationGateway.prototype, "invoke", function (
+    this: AuthorizationGateway, run: string, input: unknown, signal?: AbortSignal,
+  ) {
+    return invoke.call(this, run, input, signal ? AbortSignal.any([signal, controller.signal]) : controller.signal);
+  });
+  const f = fixture(t);
+  const proxy = await createProxy(f.config);
+  const client = new Client({ name: "send-boundary", version: "1" });
+  const [a, b] = InMemoryTransport.createLinkedPair();
+  try {
+    await proxy.server.connect(a);
+    await client.connect(b);
+    const request = Client.prototype.request;
+    t.mock.method(Client.prototype, "request", function (this: Client, ...args: Parameters<typeof request>) {
+      const message = args[0];
+      if (message.method === "tools/call" && message.params?.name === "lookup") controller.abort();
+      return request.apply(this, args);
+    });
+    const result = await client.callTool({ name: "labels.read", arguments: { label: "ready" } });
+    assert.ok(controller.signal.aborted);
+    assert.equal(result.isError, true);
+    assert.deepEqual(proxy.evidence(), ["blocked"]);
+    assert.equal(f.events().filter((line) => line.startsWith("call")).length, 0);
+  } finally {
+    await client.close();
+    await proxy.close();
   }
 });

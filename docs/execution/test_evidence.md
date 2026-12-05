@@ -47,3 +47,32 @@ Verified implementation commit `c5a771a` in a separate clean Linux checkout. Bot
 Clean Linux checkout of `c65f9dd`, host Node 22.23.1, upstream Node 24.22.3 and filesystem server 2.4.1. Both locked installations, the ESM build and the tarball allowlist check passed. A temporary production-only consumer installation ran the executable from an unrelated directory.
 
 The installed CLI check observed zero configured subprocess launches for invalid policies, zero tool calls from diagnostics, and exactly two granted file forwards in the primary allow–deny–allow session. Additional sessions verified policy lifetime, symmetric grant reversal on restart, empty grants and child cleanup. The filesystem control independently read both files. Type checking, all 34 Node tests, both browser replays and downloads, mobile layout and the direct example passed. The verification checkout remained clean.
+
+## December 5, 2026 hardening verification
+
+The baseline commit was 0fb5c36725b7d8fcb200eb1760357707f753fd2b, tree 16248794ffd6f9e2f7b148deda8eb9c9e4c04b49. The pre-change Node suite passed 34 tests. The working tree was exercised on Linux using host Node 22.23.1 and fixture Node 24.21.0. The real filesystem fixture observed two authorized primary forwards and zero denied forwards. The installed CLI check observed zero invalid-policy spawns and zero doctor tool calls. The browser check verified both replays, mobile layout and JSON download parity.
+
+Both dependency inventories were generated locally in CycloneDX format. Updating the fixture lockfile to minimatch 11.0.10 cleared its low-severity advisory. A redacted Gitleaks v8.30.1 scan found zero matches across 22 local commits. Hosted Actions execution requires a pushed revision.
+
+The production project reported a READY deployment for the baseline commit. Its verified domain mcp-agentfirewall.vercel.app returned HTTP 200 and the benign replay produced schema version 1. The older README domain returned HTTP 404. Vercel denied access to the active firewall configuration. Spending safeguards remain unverified. GitHub private vulnerability reporting was disabled. These items require owner verification before closing the deployment and disclosure findings.
+
+The locked fixture's largest observed wire frame was 12,205 bytes with the existing boundary-sized text case. The longest successful mediated read in that sample was 53 ms. The one MiB input cap allows headroom for SDK descriptors and JSON escaping. The ten-second active ceiling covers two five-second stages. These measurements characterize the supported fixture only. Filesystem integration counted zero host lstat calls on an ungranted request. The verified production domain also passed an actual browser download comparison against the hosted API response.
+
+### Audit regression coverage
+
+| SEC cases | Verification |
+| --- | --- |
+| 001–008 | Gateway and core tests for denied adapter entry, grant and payload snapshots, concurrent runs, and release during resolution |
+| 009–010, 036–038, 045 | MCP saturation test, proxy shutdown during discovery and during a held tool call, repeated close, and caller cancellation during discovery |
+| 011–012, 039–040 | Core test with a live operation whose decision is evicted, and proxy test comparing 1,026 observed tool sends against 1,024 retained records |
+| 013, 015–018, 047 | Policy tests for byte, cardinality, identifier, nesting and path limits, unsafe keys, and duplicate grant normalization |
+| 014, 042 | Stdio split-frame, coalesced-frame, and oversized partial-buffer test with the locked server transport |
+| 019–022, 044 | Linux fixture containment, symlink, hard link, file type, file replacement and fresh metadata checks. File replacement between calls is covered. A hostile writer during open remains outside the supported model. |
+| 023–026, 041 | Proxy drift, cursor, page cap, slow discovery, malformed response, child exit and retry-observation tests |
+| 027–031 | Core cancellation during resolution, proxy pre-send cancellation and interrupted sends, per-session denials, gateway redaction and installed CLI checks |
+| 032–035 | Browser text and download checks, HTTP body limit, saturated HTTP server, and CI dependency gates |
+| 043, 046 | The expiry test completes a subsequent request while the disposable upstream writes one MiB to discarded stderr. The installed CLI shim rejects inherited synthetic environment data. |
+
+The bounded-history tests check observable retained counts and causal references. They do not establish a process-wide heap ceiling. The dedicated journal heap check compares settled memory after warmup and 100,000 additional requests. The instrumented SDK request-boundary cancellation and the independently observed post-send shutdown exercise both sides of the send transition. The same check samples proxy heap after 1,100 and 3,300 successful forwards and verifies the 1,024-record retention window. These are finite workload measurements. The local checks apply to the working tree. Hosted CI and exact-release-commit verification remain pending.
+
+Final working-tree verification passed 49 Node tests including type checking, both replay browser checks, and the filesystem and installed-package integrations. Both lockfile audits reported zero vulnerabilities. The independent heap regression is run with `node --expose-gc checks/retention.mjs`. Hosted CodeQL and CI results require a remote run on the intended candidate.

@@ -106,3 +106,33 @@ test("local API exposes the versioned public report and accepts only scripted sc
   assert.equal((await fetch(`${base}/api/tools`)).status, 404);
   assert.equal((await fetch(base)).status, 200);
 });
+
+test("a full replay server refuses excess work and releases capacity on completion", async (t) => {
+  const { request } = await import("node:http");
+  const server = createLocalServer().listen(0, "127.0.0.1");
+  t.after(() => server.close());
+  await once(server, "listening");
+  const address = server.address();
+  assert.ok(address && typeof address !== "string");
+  const url = new URL("/api/replays", "http://127.0.0.1:" + address.port);
+  const headers = { "Content-Type": "application/json" };
+  const requests = [];
+  const responses = [];
+  for (let i = 0; i < 16; i++) {
+    const arrived = once(server, "request");
+    const req = request(url, { method: "POST", headers, agent: false });
+    t.after(() => req.destroy());
+    responses.push(once(req, "response").then(([response]) => {
+      response.resume();
+      return response.statusCode;
+    }));
+    requests.push(req);
+    req.flushHeaders();
+    await arrived;
+  }
+  const send = () => fetch(url, { method: "POST", headers, body: '{"scenarioId":"benign"}' });
+  assert.equal((await send()).status, 503);
+  for (const req of requests) req.end('{"scenarioId":"benign"}');
+  assert.ok((await Promise.all(responses)).every((status) => status === 200));
+  assert.equal((await send()).status, 200);
+});

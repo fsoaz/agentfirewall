@@ -60,7 +60,7 @@ For browser verification, run `npx playwright install chromium` once, then `npm 
 
 ## Hosted demo
 
-The Vercel deployment runs the same dashboard and scripted replays. [Open the hosted demo](https://agentfirewall-rose.vercel.app/).
+The Vercel deployment runs the same dashboard and scripted replays. [Open the hosted demo](https://mcp-agentfirewall.vercel.app/).
 
 <details>
 <summary>Troubleshooting runtime errors</summary>
@@ -138,3 +138,9 @@ NODE24_BIN="$NODE24_BIN" npm run test:filesystem
 The check starts the locked filesystem server 2.4.1 with a temporary root, read-only mode, and confined roots. Both control files are readable directly. Through the proxy, only the granted logical file ID is readable. A separate stdio observer counts forwarded tool requests and correlates their responses without recording file contents.
 
 The grant identifies a location in a harness-controlled tree. A regular file replaced between calls remains eligible after fresh metadata checks. The fixture excludes symlinks, multiply linked files, non-regular files, and files larger than 4,096 bytes. Returned UTF-8 text is checked separately. The harness controls the tree during each call; the upstream opens the path in its own process. The evidence measures MCP messages, not OS file opens.
+
+### Secure Linux deployment
+
+Protect the configuration, Node executable, upstream installation, working directory and every directory component of the mapped tree against modification by untrusted users. Run the service with a dedicated low-privilege account. Restrict direct upstream access, independent filesystem tools and shell access separately. Doctor executes the configured runtime and verifies discovery compatibility. Secure installation and ownership are necessary to trust its behavior.
+
+Policy input is limited to 256 KiB, 1,024 mapped resources, 1,024 raw grant entries and 128 characters per logical ID. Duplicate grants count toward the input limit and resolve to one grant. Request-time filesystem metadata checks occur after the logical grant match. The operator must still control the tree while the upstream opens the file. Response timing can differ. See [the architecture](docs/context/architecture.md) and [session limits](docs/standards/api_rules.md).

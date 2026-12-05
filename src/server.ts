@@ -59,10 +59,17 @@ async function replay(request: IncomingMessage, response: ServerResponse): Promi
 }
 
 export function createLocalServer() {
-  return createServer(async (request, response) => {
+  let activeReplays = 0;
+  return createServer({ requestTimeout: 15000, headersTimeout: 10000 }, async (request, response) => {
     try {
       if (request.url === "/api/replays") {
-        await replay(request, response);
+        if (activeReplays >= 16) {
+          response.setHeader("Connection", "close");
+          json(response, 503, { error: "REPLAY_BUSY" });
+          return;
+        }
+        activeReplays++;
+        try { await replay(request, response); } finally { activeReplays--; }
         return;
       }
       if (request.url === "/favicon.ico" && request.method === "GET") {

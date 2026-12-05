@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 import { Client } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 
+process.env.AF_SYNTHETIC_ENV_CHECK = "fixture";
 const bin = process.env.NODE24_BIN;
 if (!bin) throw new Error("Set NODE24_BIN and install the locked filesystem fixture first");
 const base = mkdtempSync(join(tmpdir(), "af-cli-"));
@@ -37,6 +38,7 @@ try {
   const command = (cmd) => run(cmd, "--config", filename);
   writeFileSync(shim, `#!${process.execPath}
 const fs = require("node:fs");
+if (process.env.AF_SYNTHETIC_ENV_CHECK) process.exit(4);
 fs.appendFileSync(${JSON.stringify(log)}, JSON.stringify({launch:true})+"\\n");
 if (process.argv[2] === "--version") {
   process.stdout.write(require("node:child_process").execFileSync(${JSON.stringify(bin)}, ["--version"]));

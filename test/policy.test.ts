@@ -25,3 +25,12 @@ test("resource paths must contain only relative Linux components", () => {
     assert.throws(() => parse({ ...policy, resources: { public: path } }));
   }
 });
+
+test("policy limits apply before runtime configuration is accepted", () => {
+  assert.throws(() => parsePolicy(" ".repeat(262145), "/policy.json"));
+  assert.throws(() => parsePolicy("[".repeat(10000), "/policy.json"));
+  assert.throws(() => parse({ ...policy, resources: { ["a".repeat(129)]: "a" } }));
+  const grants = (count: number) => ({ ...policy, grants: { "files.read": Array(count).fill("public") } });
+  assert.deepEqual(parse(grants(1024)).grant, ["public"]);
+  assert.throws(() => parse(grants(1025)));
+});

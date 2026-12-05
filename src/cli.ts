@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 import { execFileSync } from "node:child_process";
-import { readFileSync, realpathSync, existsSync, statSync } from "node:fs";
+import { openSync, closeSync, readSync, readFileSync, realpathSync, existsSync, statSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
-import { serveStdio } from "@modelcontextprotocol/server/stdio";
+import { serveStdio, StdioServerTransport } from "@modelcontextprotocol/server/stdio";
 import { filesystemProxy } from "./filesystem.ts";
-import { parsePolicy } from "./policy.ts";
+import { maxPolicyBytes, parsePolicy } from "./policy.ts";
 
 async function main() {
   const [command, flag, filename, ...extra] = process.argv.slice(2);
@@ -12,7 +12,20 @@ async function main() {
     console.error("Usage: agentfirewall <validate|doctor|serve> --config <file>");
     return 2;
   }
-  const policy = parsePolicy(readFileSync(filename, "utf8"), resolve(filename));
+  const fd = openSync(filename, "r");
+  const bytes = Buffer.alloc(maxPolicyBytes + 1);
+  let length = 0;
+  try {
+    while (length < bytes.length) {
+      const count = readSync(fd, bytes, length, bytes.length - length, null);
+      if (!count) break;
+      length += count;
+    }
+  } finally {
+    closeSync(fd);
+  }
+  if (length > maxPolicyBytes) throw new Error("Policy too large");
+  const policy = parsePolicy(new TextDecoder("utf-8", { fatal: true }).decode(bytes.subarray(0, length)), resolve(filename));
   if (command === "validate") {
     console.log("Configuration valid");
     return 0;
@@ -38,13 +51,24 @@ async function main() {
     await session.close();
     console.log("Runtime, filesystem mappings, and upstream descriptor verified");
   } else {
-    process.stdin.once("end", () => { void session.close(); });
-    serveStdio(() => session.server, { onerror: () => console.error("MCP transport error") });
+    const handle = serveStdio(() => session.server, {
+      transport: new StdioServerTransport(process.stdin, process.stdout, { maxBufferSize: 1024 * 1024 }),
+      onerror: () => console.error("MCP transport error"),
+    });
+    function shutdown() {
+      void Promise.all([session.close(), handle.close()]).catch(() => {
+        console.error("Shutdown failed");
+        process.exitCode = 1;
+      });
+    }
+    process.stdin.once("end", shutdown);
+    process.once("SIGTERM", shutdown);
+    process.once("SIGINT", shutdown);
   }
   return 0;
 }
 try { process.exitCode = await main(); }
-catch (error) {
-  console.error(error instanceof Error ? error.message : "AgentFirewall startup failed");
+catch {
+  console.error("AgentFirewall startup failed");
   process.exitCode = 1;
 }

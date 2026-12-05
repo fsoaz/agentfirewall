@@ -10,6 +10,7 @@ const record = (event) => appendFileSync(log, JSON.stringify(event) + "\n");
 record({ pid: child.pid });
 const calls = new Set();
 createInterface({ input: process.stdin }).on("line", (line) => {
+  record({ frameBytes: Buffer.byteLength(line) + 1 });
   const msg = JSON.parse(line);
   if (msg.method === "tools/call") {
     calls.add(msg.id);
@@ -19,6 +20,7 @@ createInterface({ input: process.stdin }).on("line", (line) => {
   } else if (msg.method === "resources/read" || msg.method === "notifications/roots/list_changed") record({ unexpectedResource: true });
 });
 createInterface({ input: child.stdout }).on("line", (line) => {
+  record({ frameBytes: Buffer.byteLength(line) + 1 });
   const msg = JSON.parse(line);
   if (calls.delete(msg.id)) record({ response: msg.id });
 });

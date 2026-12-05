@@ -51,9 +51,7 @@ export function filesystemProxy(root: string, files: Record<string, string>, gra
     grant: { "files.read": [...granted] } }, {
     tool: "files.read", field: "fileId",
     resolve(id) {
-      if (!paths.has(id)) return undefined;
-      checked(id);
-      return id;
+      return id.length <= 128 && paths.has(id) ? id : undefined;
     },
     arguments: (id) => ({ path: checked(id) }),
     text: readText,

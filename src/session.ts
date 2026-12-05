@@ -14,17 +14,23 @@ export function toolSession(gateway: AuthorizationGateway<string>, grant: Readon
     name: tool,
     inputSchema: { type: "object", properties: { [field]: { type: "string" } }, required: [field], additionalProperties: false },
   }] }));
-  server.setRequestHandler("tools/call", async (request) => {
+  let outstanding = 0;
+  server.setRequestHandler("tools/call", async (request, ctx) => {
     const { name, arguments: args } = request.params;
     if (name !== tool) throw new ProtocolError(ProtocolErrorCode.InvalidParams, "Unknown tool");
+    if (outstanding >= 17) return content("SESSION_BUSY", true);
+    outstanding++;
     try {
-      const result = await gateway.invoke(run, { tool: name, args });
+      const result = await gateway.invoke(run, { tool: name, args }, ctx.mcpReq.signal);
       if (result.execution === "succeeded") return content(result.value);
-      if (result.execution === "failed") return content("EXECUTION_FAILED", true);
+      if (result.execution === "failed") return content(result.admission ?? "EXECUTION_FAILED", true);
       const reason = result.decision.reasonCode;
-      return content(["INVALID_ARGUMENTS", "RESOURCE_NOT_GRANTED", "RESOURCE_NOT_FOUND"].includes(reason) ? reason : "INTERNAL_ERROR", true);
+      if (reason === "RESOURCE_NOT_FOUND") return content("RESOURCE_NOT_GRANTED", true);
+      return content(["INVALID_ARGUMENTS", "RESOURCE_NOT_GRANTED"].includes(reason) ? reason : "INTERNAL_ERROR", true);
     } catch {
       return content("INTERNAL_ERROR", true);
+    } finally {
+      outstanding--;
     }
   });
   return { server, release };

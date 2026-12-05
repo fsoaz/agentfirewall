@@ -39,3 +39,13 @@ Errors use `{ "error": "CODE" }`. The 405 response includes `Allow: POST`.
 | `publish` | `destinationId: string`, `content: string` |
 
 `GRANT_MATCH` yields an allow decision and an execution outcome of `succeeded` or `failed`. `INVALID_ARGUMENTS`, `UNKNOWN_TOOL`, `MISSING_GRANT`, `RESOURCE_NOT_FOUND`, `RESOURCE_NOT_GRANTED`, and `POLICY_ERROR` yield deny and `not_dispatched`. An unknown run ID yields no journal entry. See [contracts.ts](../../src/contracts.ts) for the TypeScript shapes.
+
+## Bounded session evidence
+
+Each MCP session accepts up to 17 outstanding tool calls. A handler at capacity returns SESSION_BUSY before gateway invocation. The proxy runs one upstream operation at a time and admits up to 16 waiters. Waiting and active work have separate ten-second budgets. An SDK request has a five-second timeout. Discovery accepts up to 32 pages, 1,024 descriptors and 1,024 characters per cursor. The installed service uses one MiB stdio read buffers in each direction. Missing and ungranted logical resources both return RESOURCE_NOT_GRANTED over MCP. Internal gateway decisions retain their distinct reasons.
+
+The journal accessor returns up to 2,048 retained events. An execution may refer to an evicted decision. The proxy evidence accessor returns up to 1,024 retained operations. journalSummary and evidenceSummary expose complete, total, dropped, oldest and newest for their respective histories. Ranges are inclusive and empty ranges have null endpoints. The forwarding summary counts lifetime send attempts and received tool responses separately. A send attempt without a validated result can leave the effect unknown.
+
+A demo server instance admits up to 16 concurrent replay requests. Excess requests receive HTTP 503 with REPLAY_BUSY.
+
+Authorized adapter admission failures can return QUEUE_FULL or QUEUE_EXPIRED. They retain the grant decision and a failed execution entry. They cause zero upstream tool sends.

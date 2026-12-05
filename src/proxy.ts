@@ -1,8 +1,9 @@
 import { hasExactKeys } from "./contracts.ts";
 import { Client } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
+import { setTimeout as delay } from "node:timers/promises";
 import { isDeepStrictEqual } from "node:util";
-import { AuthorizationGateway, defineTool } from "./core.ts";
+import { AdmissionError, AuthorizationGateway, defineTool } from "./core.ts";
 import { toolSession } from "./session.ts";
 
 type Forwarding = "blocked" | "attempted" | "response";
@@ -23,8 +24,24 @@ export async function mappedProxy(configuration: {
   const config = structuredClone(configuration);
   const mapping = { ...definition };
   const client = new Client({ name: "agentfirewall-proxy", version: "0.4.0" });
-  const transport = new StdioClientTransport({ command: config.command, args: config.args, stderr: "ignore" });
-  const evidence: Forwarding[] = [];
+  const transport = new StdioClientTransport({ command: config.command, args: config.args, stderr: "ignore",
+    env: { PATH: "/usr/bin:/bin", HOME: "/", SHELL: "/bin/sh", TERM: "dumb", USER: "", LOGNAME: "" },
+    maxBufferSize: 1024 * 1024 });
+  const evidence: { state: Forwarding }[] = [];
+  let total = 0;
+  let attempts = 0;
+  let responses = 0;
+  let beforeToolSend: (() => void) | undefined;
+  const send = transport.send.bind(transport);
+  transport.send = async (message) => {
+    if ("method" in message && message.method === "tools/call") {
+      if (!beforeToolSend) throw new Error("Unexpected tool send");
+      beforeToolSend();
+      beforeToolSend = undefined;
+    }
+    await send(message);
+  };
+  const shutdown = new AbortController();
   let active = true;
   let closing: Promise<void> | undefined;
   let release = () => {};
@@ -32,21 +49,37 @@ export async function mappedProxy(configuration: {
     if (active) {
       active = false;
       release();
+      shutdown.abort();
+      const childPid = transport.pid;
       closing = new Promise<void>((resolve, reject) => {
         const timer = setTimeout(() => reject(new Error("Upstream shutdown timed out")), timeout);
-        client.close().finally(() => transport.close()).then(resolve, reject).finally(() => clearTimeout(timer));
+        client.close().finally(() => transport.close()).then(async () => {
+          if (!childPid) return;
+          const deadline = performance.now() + timeout;
+          while (performance.now() < deadline) {
+            try { process.kill(childPid, 0); } catch (error) {
+              if ((error as NodeJS.ErrnoException).code === "ESRCH") return;
+              throw error;
+            }
+            await delay(25);
+          }
+          throw new Error("Child exit unconfirmed");
+        }).then(resolve, reject).finally(() => clearTimeout(timer));
       });
     }
     return closing;
   }
   client.onclose = () => { void close()?.catch(() => console.error("Proxy shutdown failed")); };
-  async function verify() {
-    const signal = AbortSignal.timeout(timeout);
+  async function verify(parent = shutdown.signal) {
+    const signal = AbortSignal.any([parent, AbortSignal.timeout(timeout)]);
     const cursors = new Set<string>();
     let cursor: string | undefined;
     let matches = 0;
+    let descriptors = 0;
     do {
       const page = await client.request({ method: "tools/list", params: { cursor } }, { signal, timeout });
+      descriptors += page.tools.length;
+      if (descriptors > 1024) throw new Error("Discovery limit");
       for (const tool of page.tools) {
         if (tool.name !== config.name) continue;
         matches++;
@@ -56,28 +89,83 @@ export async function mappedProxy(configuration: {
       }
       cursor = page.nextCursor;
       if (cursor !== undefined) {
-        if (cursors.has(cursor)) throw new Error("Repeated cursor");
+        if (cursor.length > 1024 || cursors.size >= 31 || cursors.has(cursor)) throw new Error("Repeated cursor");
         cursors.add(cursor);
       }
     } while (cursor !== undefined);
     if (matches !== 1) throw new Error("Selected tool unavailable");
   }
 
-  let tail = Promise.resolve();
-  async function forward(id: string) {
-    const index = evidence.push("blocked") - 1;
+  class MappingUnavailable extends Error {}
+  let busy = false;
+  const waiters = new Set<() => void>();
+  async function enqueue(id: string, caller?: AbortSignal) {
+    const signals = caller ? [caller, shutdown.signal] : [shutdown.signal];
+    const signal = AbortSignal.any(signals);
+    signal.throwIfAborted();
+    if (busy) {
+      if (waiters.size >= 16) throw new AdmissionError("QUEUE_FULL");
+      const expires = performance.now() + 10000;
+      const waiting = AbortSignal.any([signal, AbortSignal.timeout(10000)]);
+      await new Promise<void>((resolve, reject) => {
+        function start() {
+          waiting.removeEventListener("abort", cancel);
+          waiters.delete(start);
+          if (performance.now() >= expires) {
+            reject(new AdmissionError("QUEUE_EXPIRED"));
+            wakeNext();
+          } else resolve();
+        }
+        function cancel() {
+          waiters.delete(start);
+          reject(signal.aborted ? new Error("Queue interrupted") : new AdmissionError("QUEUE_EXPIRED"));
+        }
+        waiters.add(start);
+        waiting.addEventListener("abort", cancel, { once: true });
+      });
+    }
+    busy = true;
+    try {
+      signal.throwIfAborted();
+      return await forward(id, AbortSignal.any([signal, AbortSignal.timeout(10000)]));
+    } finally {
+      wakeNext();
+    }
+  }
+  function wakeNext() {
+    const next = waiters.values().next().value;
+    if (next) next();
+    else busy = false;
+  }
+  async function forward(id: string, signal: AbortSignal) {
+    const deadline = performance.now() + 10000;
+    const record: { state: Forwarding } = { state: "blocked" };
+    if (evidence.length === 1024) evidence.shift();
+    evidence.push(record);
+    total++;
     try {
       if (!active) throw new Error();
-      await verify();
+      await verify(signal);
       if (!active) throw new Error();
-      const args = mapping.arguments(id);
-      evidence[index] = "attempted";
-      const result: unknown = await client.request({ method: "tools/call", params: { name: config.name, arguments: args } }, { timeout });
-      evidence[index] = "response";
+      let args;
+      try { args = mapping.arguments(id); } catch { throw new MappingUnavailable(); }
+      signal.throwIfAborted();
+      beforeToolSend = () => {
+        signal.throwIfAborted();
+        if (!active || performance.now() >= deadline) throw new Error("Invocation expired");
+        record.state = "attempted";
+        attempts++;
+      };
+      const result: unknown = await client.request({ method: "tools/call", params: { name: config.name, arguments: args } }, { timeout, signal });
+      record.state = "response";
+      responses++;
       return mapping.text(result);
-    } catch {
+    } catch (error) {
+      if (error instanceof MappingUnavailable || (signal.aborted && record.state === "blocked")) throw error;
       await close();
       throw new Error("Forwarding failed");
+    } finally {
+      beforeToolSend = undefined;
     }
   }
 
@@ -93,16 +181,16 @@ export async function mappedProxy(configuration: {
         if (typeof selector === "string") return { selector, payload: null };
       },
       resolve: mapping.resolve,
-      execute(_run, id) {
-        const operation = tail.then(() => forward(id));
-        tail = operation.then(() => {}, () => {});
-        return operation;
+      execute(_run, id, _payload, signal) {
+        return enqueue(id, signal);
       },
     })]);
     const session = toolSession(gateway, config.grant, mapping.tool, mapping.field);
     release = session.release;
     session.server.onclose = () => { void close()?.catch(() => console.error("Proxy shutdown failed")); };
-    return { server: session.server, close, evidence: () => [...evidence] };
+    return { server: session.server, close, evidence: () => evidence.map((record) => record.state),
+      evidenceSummary: () => ({ complete: total === evidence.length, total, attempts, responses, dropped: total - evidence.length,
+        oldest: total ? total - evidence.length + 1 : null, newest: total || null }) };
   } catch {
     await close();
     throw new Error("Proxy initialization failed");

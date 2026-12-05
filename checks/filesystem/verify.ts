@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { existsSync, linkSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import fs, { existsSync, linkSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { syncBuiltinESMExports } from "node:module";
+import { mock } from "node:test";
 import { tmpdir } from "node:os";
 import { isAbsolute, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -58,13 +60,24 @@ try {
     await client.connect(b);
     assert.deepEqual((await client.listTools()).tools.map((tool) => tool.name), ["files.read"]);
     const call = (fileId: string, extra = {}) => client.callTool({ name: "files.read", arguments: { fileId, ...extra } });
+    let longestReadMs = 0;
     const success = async (text: string) => {
+      const started = performance.now();
       const result = await call("file-1");
+      longestReadMs = Math.max(longestReadMs, performance.now() - started);
       assert.ok(!result.isError && result.content.length === 1 && result.content[0]?.type === "text" && result.content[0].text === text);
     };
     await success("public fixture");
-    const denial = await call("file-2");
-    assert.deepEqual(denial.content, [{ type: "text", text: "RESOURCE_NOT_GRANTED" }]);
+    const metadata = mock.method(fs, "lstatSync");
+    syncBuiltinESMExports();
+    try {
+      const denial = await call("file-2");
+      assert.deepEqual(denial.content, [{ type: "text", text: "RESOURCE_NOT_GRANTED" }]);
+      assert.equal(metadata.mock.callCount(), 0);
+    } finally {
+      metadata.mock.restore();
+      syncBuiltinESMExports();
+    }
     for (const id of ["unknown", "../approved", ...Object.keys(files).slice(2)]) {
       assert.equal((await call(id)).isError, true);
     }
@@ -84,6 +97,8 @@ try {
       renameSync(join(root, "new"), approved);
       await success(text);
     }
+    console.log("Largest fixture frame in bytes:", Math.max(...events().map((event) => event.frameBytes ?? 0)),
+      "longest successful read in ms:", Math.ceil(longestReadMs));
     writeFileSync(approved, "é".repeat(2048) + "x");
     assert.equal((await call("file-1")).isError, true);
     rmSync(approved);

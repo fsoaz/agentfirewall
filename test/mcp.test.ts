@@ -15,7 +15,7 @@ test("stdio discovers the shared label tool and enforces the grant per call", { 
     assert.equal(tools.tools[0]?.inputSchema.additionalProperties, false);
     for (const [args, expected] of [
       [{ label: "ready" }, "Ready"], [{ label: "label-2" }, "RESOURCE_NOT_GRANTED"],
-      [{ label: "ready" }, "Ready"], [{ label: "missing" }, "RESOURCE_NOT_FOUND"],
+      [{ label: "ready" }, "Ready"], [{ label: "missing" }, "RESOURCE_NOT_GRANTED"],
       [{ label: "ready", grant: [] }, "INVALID_ARGUMENTS"], [{ label: "ready", runId: "other" }, "INVALID_ARGUMENTS"],
       [{}, "INVALID_ARGUMENTS"], [{ label: 3 }, "INVALID_ARGUMENTS"],
     ] as const) {
@@ -83,4 +83,66 @@ test("sessions route through the gateway and release their own runs on close", a
   assert.notEqual(invoke.mock.calls.at(-1)?.arguments[0], firstRun);
   fail = true;
   assert.deepEqual((await call()).content, [{ type: "text", text: "EXECUTION_FAILED" }]);
+});
+
+test("a saturated session rejects before authorization and recovers its permits", async (t) => {
+  const gateway = createLabelGateway();
+  const original = gateway.invoke.bind(gateway);
+  let entered = 0;
+  let saturated!: () => void;
+  let resume!: () => void;
+  const ready = new Promise<void>((resolve) => { saturated = resolve; });
+  const wait = new Promise<void>((resolve) => { resume = resolve; });
+  t.mock.method(gateway, "invoke", async (...args: Parameters<typeof original>) => {
+    if (++entered === 17) saturated();
+    await wait;
+    return original(...args);
+  });
+  const client = new Client({ name: "capacity-check", version: "1" });
+  const [a, b] = InMemoryTransport.createLinkedPair();
+  await createSession(gateway).server.connect(a);
+  await client.connect(b);
+  const call = (label: string) => client.callTool({ name: "labels.read", arguments: { label } });
+  try {
+    const pending = Array.from({ length: 17 }, () => call("unknown"));
+    await ready;
+    assert.deepEqual((await call("ready")).content, [{ type: "text", text: "SESSION_BUSY" }]);
+    assert.equal(entered, 17);
+    resume();
+    assert.ok((await Promise.all(pending)).every((result) => result.isError));
+    assert.equal((await call("ready")).isError, false);
+  } finally {
+    resume();
+    await client.close();
+  }
+});
+
+test("stdio read limits accept split frames and close on excess buffered input", async () => {
+  const { PassThrough } = await import("node:stream");
+  const { StdioServerTransport } = await import("@modelcontextprotocol/server/stdio");
+  const input = new PassThrough();
+  const output = new PassThrough();
+  const transport = new StdioServerTransport(input, output, { maxBufferSize: 256 });
+  const messages: unknown[] = [];
+  const errors: Error[] = [];
+  const closed = new Promise<void>((resolve) => { transport.onclose = resolve; });
+  transport.onmessage = (message) => messages.push(message);
+  transport.onerror = (error) => errors.push(error);
+  await transport.start();
+  try {
+    const frame = '{"jsonrpc":"2.0","method":"notifications/initialized"}\n';
+    input.write(frame.slice(0, 10));
+    assert.equal(messages.length, 0);
+    input.write(frame.slice(10) + frame);
+    assert.equal(messages.length, 2);
+    input.write(" ".repeat(256));
+    input.write(" ");
+    await closed;
+    assert.ok(errors.length > 0);
+    assert.equal(messages.length, 2);
+  } finally {
+    await transport.close();
+    input.destroy();
+    output.destroy();
+  }
 });

@@ -79,3 +79,31 @@ for (const admitted of [false, true]) {
     assert.equal(s.calls.length, admitted ? 1 : 0);
   });
 }
+
+test("an execution retains its decision reference after journal eviction", async () => {
+  const s = setup();
+  const pending = s.invoke();
+  s.resolved.open();
+  await s.entered.wait;
+  for (let i = 0; i < 1100; i++) await s.invoke({});
+  s.finished.open();
+  await pending;
+  assert.equal(s.core.journal(s.run).length, 2048);
+  assert.deepEqual(s.core.journalSummary(s.run), {
+    complete: false, total: 2202, dropped: 154, oldest: 155, newest: 2202,
+  });
+  assert.deepEqual(s.core.journal(s.run).at(-1), {
+    kind: "execution", outcome: "succeeded", decisionSequence: 1, sequence: 2202,
+  });
+});
+
+test("cancellation during resolution prevents adapter entry", async () => {
+  const s = setup();
+  const controller = new AbortController();
+  const pending = s.core.invoke(s.run, { tool: "notes.append", args: s.args }, controller.signal);
+  controller.abort();
+  s.resolved.open();
+  await assert.rejects(pending, { name: "AbortError" });
+  assert.deepEqual(s.calls, []);
+  assert.deepEqual(s.core.journal(s.run), []);
+});
