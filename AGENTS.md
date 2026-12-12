@@ -33,8 +33,10 @@ Prioritize security and correctness, then reliability, maintainability, simplici
 - `src/`: CLI, policy loader, MCP runtime and proxy, filesystem mapping, authorization gateway, tool/report contracts, synthetic fixtures, replays, HTTP server. `src/core.ts` defines the authorization core.
 - `web/`: dashboard HTML, CSS, JavaScript.
 - `examples/`: direct gateway, native MCP, and synthetic proxy examples.
-- `test/`: Node regression tests. `checks/`: browser, filesystem, and installed-package verification.
-- `docs/context/architecture.md`: architecture and threat model.
+- `test/`: Node regression tests. `checks/`: browser, retention, filesystem, and installed-package verification.
+- `docs/PRODUCT.md`: supported features and confirmed authorization rules.
+- `docs/ARCHITECTURE.md`: architecture and threat model.
+- `docs/ROADMAP.md` and `docs/TECHNICAL_DEBT.md`: outstanding work, proposals and open decisions. Treat proposed changes as unapproved until confirmed.
 - `docs/standards/api_rules.md`: HTTP and tool contracts.
 - `docs/execution/test_evidence.md`: historical verification evidence.
 - `README.md`: supported usage, setup, limitations, and demonstrations; `package.json` defines executable development commands.
@@ -59,6 +61,7 @@ Use Node.js 22.18 or later for the host. Use the separate Node 24 executable and
 | `npm ci` | Reproducible dependency installation from the lockfile |
 | `npm run check` | TypeScript check without emission |
 | `npm test` | Type check and Node regression suite |
+| `node --expose-gc checks/retention.mjs` | Journal and proxy retention checks |
 | `npm start` | Local dashboard at http://127.0.0.1:3000 |
 | `npx playwright install chromium` | Browser prerequisite |
 | `npm run test:browser` | Dashboard, replay and download checks |
@@ -68,6 +71,8 @@ Use Node.js 22.18 or later for the host. Use the separate Node 24 executable and
 | `npm run test:cli` | Built and installed CLI verification |
 
 The last two checks require the separate Linux fixture and `NODE24_BIN`; use the README commands rather than assuming they are available.
+
+For runtime, dependency or build changes, reproduce the [minimum-runtime job](docs/standards/testing.md#minimum-runtime) under Node 22.18.0 in addition to the full checks on current Node 22.x.
 
 ## Verification and definition of done
 

@@ -76,3 +76,22 @@ The locked fixture's largest observed wire frame was 12,205 bytes with the exist
 The bounded-history tests check observable retained counts and causal references. They do not establish a process-wide heap ceiling. The dedicated journal heap check compares settled memory after warmup and 100,000 additional requests. The instrumented SDK request-boundary cancellation and the independently observed post-send shutdown exercise both sides of the send transition. The same check samples proxy heap after 1,100 and 3,300 successful forwards and verifies the 1,024-record retention window. These are finite workload measurements. The local checks apply to the working tree. Hosted CI and exact-release-commit verification remain pending.
 
 Final working-tree verification passed 49 Node tests including type checking, both replay browser checks, and the filesystem and installed-package integrations. Both lockfile audits reported zero vulnerabilities. The independent heap regression is run with `node --expose-gc checks/retention.mjs`. Hosted CodeQL and CI results require a remote run on the intended candidate.
+
+## December 11, 2026 technical baseline
+
+Local Linux verification used the working tree based on `3311049e79d5edd732f4a289891cb9f5cb7e4c76` with documentation edits. The [testing guide](../standards/testing.md) lists the commands. Both hosts used npm 10.9.9.
+
+| Host | Local results |
+| --- | --- |
+| Node 22.23.4 | Locked install, standalone type check, CLI build and all 49 tests passed with zero skips. Full integration results follow below. |
+| Node 22.18.0 | In an isolated copy of the baseline commit, the locked install, type check, all 49 tests with zero skips and CLI build passed. |
+
+The initial host installation failed `npm ls --depth=0` with TypeScript 5.9.3, Playwright 1.64.1 and `@types/node` 22.20.7. After `npm ci`, the listing passed with 7.0.2, 1.65.2 and 26.6.11 respectively. Node 24.23.0 installed the separately locked filesystem server 2.4.1. Both manifests and both lockfiles retained their original SHA-256 hashes.
+
+- **Retention.** Settled heap changed by +20,792 bytes for the journal and −1,760,720 bytes for the proxy. Both checks passed with 2,048 journal entries and 1,024 proxy records retained. These samples cover finite workloads.
+- **Dashboard.** Local startup, the home page and both replay requests succeeded. Each replay returned HTTP 200, schema version 1 and four matching invariant counts. Playwright used its Ubuntu 24.04 fallback build on this Linux distribution. Chromium passed both scenarios, API/download equality, canary redaction and mobile layout.
+- **Filesystem.** Both direct reads succeeded. The primary sequence forwarded twice for file-1 and zero times for denials. Separate boundary cases passed. The largest frame was 12,205 bytes and the longest successful read was 40 ms. Counts describe MCP traffic in a controlled tree.
+- **Installed CLI.** The tarball check and production-only consumer installation passed. Invalid policies launched zero configured subprocesses. Doctor issued zero tool calls. The primary session forwarded two granted reads. Policy lifetime, restart, empty grants and child cleanup passed.
+- **Dependencies.** Both npm audits reported zero vulnerabilities at verification time. Temporary CycloneDX 1.5 inventories contained 21 host components and 12 fixture components.
+
+[Hosted CI run 47544086012](https://github.com/fsoaz/agentfirewall/actions/runs/47544086012) succeeded for the baseline commit before the workflow edit. Local YAML parsing and comparison against that commit confirmed unchanged triggers, permissions and existing jobs, reused action pins and the exact minimum version. Hosted verification of the revised workflow remains pending an authorized push to main or pull request.

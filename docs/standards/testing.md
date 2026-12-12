@@ -1,6 +1,37 @@
 # Testing
 
-Run `npm test` after installing dependencies. For browser checks, install Chromium once with `npx playwright install chromium`, then run `npm run test:browser`. Automated server checks use ephemeral loopback ports. The browser check imports the same default HTTP server export that Vercel loads.
+## Minimum runtime
+
+In a separate clean checkout, select Node 22.18.0 and confirm `node --version` prints `v22.18.0`. Run `npm ci`, `npm test` and `npm run build` in order. The [CI workflow](../../.github/workflows/ci.yml) requires all three to succeed. `npm test` runs the type check before the Node tests. Keep the exact runtime aligned with the [manifest](../../package.json) when changing support.
+
+## Full Linux verification
+
+Use current Node 22.x in the host checkout. Export `NODE24_BIN` as the absolute path of a separate Node 24 executable. Run from the repository root and investigate any failure before continuing.
+
+```sh
+node --version
+npm --version
+"$NODE24_BIN" --version
+npm ci
+npm ls --depth=0
+"$NODE24_BIN" "$(realpath "$(command -v npm)")" ci --prefix checks/filesystem
+npm ls --prefix checks/filesystem --depth=0
+npm run check
+npm run build
+npm test
+node --expose-gc checks/retention.mjs
+npx playwright install chromium
+npm run test:browser
+npm run test:filesystem
+npm run test:cli
+npm audit --audit-level=high
+npm audit --prefix checks/filesystem --audit-level=high
+inventory=$(mktemp -d)
+npm sbom --sbom-format cyclonedx > "$inventory/host.cdx.json"
+npm sbom --prefix checks/filesystem --sbom-format cyclonedx > "$inventory/filesystem.cdx.json"
+```
+
+Confirm both manifests and lockfiles stayed unchanged. Record the advisory counts even when the audit exits successfully. CI also installs Chromium system dependencies and uploads both inventories. Automated server checks use ephemeral loopback ports. The browser check imports the same default HTTP server export that Vercel loads.
 
 | Layer | Coverage |
 | --- | --- |
@@ -15,4 +46,4 @@ Set `NODE24_BIN` to an absolute Node 24 executable and install the separately lo
 
 The installed check observes zero configured subprocess launches for invalid policies, discovery-only diagnostics, and two granted forwards in the primary allow–deny–allow session. Separate sessions cover policy edits and restarts. The measured quantities are protocol requests.
 
-For a launch smoke test, run `npm start` and follow the [demo walkthrough](../../README.md#walkthrough). Record observed outcomes in [test evidence](../execution/test_evidence.md).
+For a launch smoke test, run `npm start` and follow the [demo walkthrough](../../README.md#walkthrough). Check that the dashboard and both [replay requests](api_rules.md#local-http) return HTTP 200 and each version 1 report passes all four invariants. Stop the server after the check. Record observed outcomes in [test evidence](../execution/test_evidence.md).

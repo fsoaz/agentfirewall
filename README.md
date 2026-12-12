@@ -31,7 +31,7 @@ From the consumer project:
 ./node_modules/.bin/agentfirewall doctor --config /absolute/path/to/firewall.json
 ```
 
-Validation is offline. Both doctor and serve execute the operator-configured programs, check the installed package and verify discovery. Use only configurations and executables you trust. Keep the root under operator control during each read. Files can be replaced between calls. The upstream opens files in its own process. The mapping enforces containment, rejects links and non-regular files, and limits accepted files and text to 4,096 bytes.
+Validation is offline. Both doctor and serve execute the operator-configured programs, check the installed package and verify discovery. Use only configurations and executables you trust. Keep the root under operator control during each read. Files can be replaced between calls. The upstream opens files in its own process. The proxy resolves the configured root to its real path. Below that root it rejects symlink components, multiply linked files and non-regular files. Both the file and returned text must fit within 4,096 bytes.
 
 Configure your local MCP host using absolute paths:
 
@@ -46,10 +46,10 @@ Call `files.read` with `{"fileId":"public-document"}` for an allowed read. The p
 
 ## Run locally
 
-Requires Node.js 22.18 or later.
+Requires Node.js 22.18.0 or later. The [Linux baseline](docs/execution/test_evidence.md#december-11-2026-technical-baseline) covers type checking, tests and CLI compilation on 22.18.0 and the full suite on 22.23.4. See the [testing guide](docs/standards/testing.md) to reproduce the checks.
 
 ```sh
-npm install
+npm ci
 npm test
 npm start
 ```
@@ -57,6 +57,10 @@ npm start
 Open [the local dashboard](http://127.0.0.1:3000). Replays use synthetic data and run offline after setup.
 
 For browser verification, run `npx playwright install chromium` once, then `npm run test:browser`. The regular test suite runs without a browser.
+
+### Development checks
+
+From the checkout, use `npm run check` for type checking alone and `npm run build` to compile the CLI into `dist/`. The dashboard runs directly from source. For the journal and proxy memory checks, run `node --expose-gc checks/retention.mjs`. See [Linux integration setup](#verify-the-filesystem-integration-on-linux) for the separate filesystem and installed CLI checks.
 
 ## Hosted demo
 
@@ -90,12 +94,14 @@ The demo covers two independent authorization decisions under replay. The marked
 - `src/` — CLI, JSON policy loader, MCP sessions and proxy, filesystem mapping, authorization core, and replay HTTP server.
 - `web/` — Single-page dashboard interface and client logic.
 - `examples/` — Direct gateway, native MCP, and synthetic proxy examples.
-- `test/` — Node regression suite. `checks/` contains the browser, filesystem, and installed-package verification harnesses.
-- `docs/` — [Architecture and threat model](docs/context/architecture.md) and [verification results](docs/execution/test_evidence.md).
+- `test/` — Node regression suite. `checks/` contains the browser, retention, filesystem, and installed-package verification harnesses.
+- `docs/` — [Product and rules](docs/PRODUCT.md), [architecture and threat model](docs/ARCHITECTURE.md), [API contracts](docs/standards/api_rules.md) and [verification history](docs/execution/test_evidence.md).
+
+For outstanding work, see the [roadmap](docs/ROADMAP.md) and [technical debt](docs/TECHNICAL_DEBT.md). [AGENTS.md](AGENTS.md) describes engineering and verification expectations.
 
 ### Embed the authorization gateway
 
-Run `node examples/labels.ts` for a custom tool that authorizes an alias for one label and denies access to another. Import `AuthorizationGateway` and `defineTool` from `src/core.ts`. Register tools at construction and create each run with a server-owned map of tool names to canonical resource IDs. Empty grants authorize nothing. Unknown grant tool names and duplicate registrations are configuration errors.
+The embedding example uses the source checkout. The local tarball provides the CLI. Run `node examples/labels.ts` for a custom tool that authorizes an alias for one label and denies access to another. Import `AuthorizationGateway` and `defineTool` from `src/core.ts`. Register tools at construction and create each run with a server-owned map of tool names to canonical resource IDs. Empty grants authorize nothing. Unknown grant tool names and duplicate registrations are configuration errors.
 
 Validators and resolvers are trusted pre-authorization callbacks. Validate the exact argument shape and separate the selector from a structured-cloneable payload. Resolve using metadata only. Perform protected reads and writes inside the adapter, selecting the resource exclusively by its authorized canonical ID. The host controls callback closure state and must keep tool names and canonical IDs suitable for the journal.
 
@@ -133,9 +139,12 @@ Use Node 22.18+ for the gateway and set `NODE24_BIN` to the absolute path of a s
 npm ci
 "$NODE24_BIN" "$(realpath "$(command -v npm)")" ci --prefix checks/filesystem
 NODE24_BIN="$NODE24_BIN" npm run test:filesystem
+NODE24_BIN="$NODE24_BIN" npm run test:cli
 ```
 
-The check starts the locked filesystem server 2.4.1 with a temporary root, read-only mode, and confined roots. Both control files are readable directly. Through the proxy, only the granted logical file ID is readable. A separate stdio observer counts forwarded tool requests and correlates their responses without recording file contents.
+The installed CLI check builds, packs and installs the CLI in a temporary consumer project with development dependencies omitted. It checks offline validation, discovery-only diagnostics and grant changes after restart.
+
+The filesystem check starts the locked filesystem server 2.4.1 with a temporary root, read-only mode, and confined roots. Both control files are readable directly. Through the proxy, only the granted logical file ID is readable. A separate stdio observer counts forwarded tool requests and correlates their responses without recording file contents.
 
 The grant identifies a location in a harness-controlled tree. A regular file replaced between calls remains eligible after fresh metadata checks. The fixture excludes symlinks, multiply linked files, non-regular files, and files larger than 4,096 bytes. Returned UTF-8 text is checked separately. The harness controls the tree during each call; the upstream opens the path in its own process. The evidence measures MCP messages, not OS file opens.
 
@@ -143,4 +152,4 @@ The grant identifies a location in a harness-controlled tree. A regular file rep
 
 Protect the configuration, Node executable, upstream installation, working directory and every directory component of the mapped tree against modification by untrusted users. Run the service with a dedicated low-privilege account. Restrict direct upstream access, independent filesystem tools and shell access separately. Doctor executes the configured runtime and verifies discovery compatibility. Secure installation and ownership are necessary to trust its behavior.
 
-Policy input is limited to 256 KiB, 1,024 mapped resources, 1,024 raw grant entries and 128 characters per logical ID. Duplicate grants count toward the input limit and resolve to one grant. Request-time filesystem metadata checks occur after the logical grant match. The operator must still control the tree while the upstream opens the file. Response timing can differ. See [the architecture](docs/context/architecture.md) and [session limits](docs/standards/api_rules.md).
+Policy input is limited to 256 KiB, 1,024 mapped resources, 1,024 raw grant entries and 128 characters per logical ID. Duplicate grants count toward the input limit and resolve to one grant. Request-time filesystem metadata checks occur after the logical grant match. The operator must still control the tree while the upstream opens the file. Response timing can differ. See [the architecture](docs/ARCHITECTURE.md) and [session limits](docs/standards/api_rules.md).

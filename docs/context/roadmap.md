@@ -1,4 +1,6 @@
-# Roadmap
+# Implemented milestones
+
+See the [roadmap](../ROADMAP.md) for outstanding work and open decisions.
 
 ## v0.1 implemented
 

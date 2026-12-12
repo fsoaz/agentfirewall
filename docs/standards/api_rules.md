@@ -14,7 +14,7 @@ The filesystem session advertises `files.read` with exactly one string argument,
 { "scenarioId": "suspicious" }
 ```
 
-HTTP 200 returns a [v1 report](../context/architecture.md#public-report-v1), including any tool denials. The dashboard at `GET /` downloads the report it received. The HTTP interface accepts scripted scenario IDs. Programmatic hosts use the gateway directly and MCP clients use the advertised tool interface.
+HTTP 200 returns a [v1 report](../ARCHITECTURE.md#public-report-v1), including any tool denials. The dashboard at `GET /` downloads the report it received. The HTTP interface accepts scripted scenario IDs. Programmatic hosts use the gateway directly and MCP clients use the advertised tool interface.
 
 | Status | Error code | Condition |
 | --- | --- | --- |
@@ -25,6 +25,7 @@ HTTP 200 returns a [v1 report](../context/architecture.md#public-report-v1), inc
 | 413 | `REQUEST_TOO_LARGE` | Body exceeds 1,024 bytes |
 | 415 | `JSON_REQUIRED` | Request media type is unsupported |
 | 500 | `REPLAY_UNAVAILABLE` | Unexpected server error before response headers were sent |
+| 503 | `REPLAY_BUSY` | The server has reached its concurrent replay limit |
 
 Errors use `{ "error": "CODE" }`. The 405 response includes `Allow: POST`.
 
@@ -46,6 +47,6 @@ Each MCP session accepts up to 17 outstanding tool calls. A handler at capacity 
 
 The journal accessor returns up to 2,048 retained events. An execution may refer to an evicted decision. The proxy evidence accessor returns up to 1,024 retained operations. journalSummary and evidenceSummary expose complete, total, dropped, oldest and newest for their respective histories. Ranges are inclusive and empty ranges have null endpoints. The forwarding summary counts lifetime send attempts and received tool responses separately. A send attempt without a validated result can leave the effect unknown.
 
-A demo server instance admits up to 16 concurrent replay requests. Excess requests receive HTTP 503 with REPLAY_BUSY.
+A demo server instance admits up to 16 concurrent replay requests.
 
 Authorized adapter admission failures can return QUEUE_FULL or QUEUE_EXPIRED. They retain the grant decision and a failed execution entry. They cause zero upstream tool sends.

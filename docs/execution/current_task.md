@@ -1,5 +1,5 @@
-# Current repository stage
+# CLI milestone
 
-The v0.6 CLI implementation is complete on `feat/developer-cli`. Implementation commit `c65f9dd` passed clean-checkout and installed-package verification, recorded in `b2b3cea`. Local `main` and the annotated `v0.5.0` tag identify the preceding verified filesystem milestone.
+The v0.6 CLI merged into `main` in `980ec34`. The [installed-package results](test_evidence.md#v06-installed-cli) recorded in `b2b3cea` cover implementation commit `c65f9dd`. The `v0.5.0` tag marks the earlier filesystem milestone.
 
-The current distribution is a private package installed from a local tarball. The verified workflow covers Linux, one filesystem mapping and an operator-controlled tree. [CLI onboarding](../../README.md#install-the-filesystem-cli-on-linux) · [Verification evidence](test_evidence.md#v06-installed-cli)
+See the [roadmap](../ROADMAP.md) for outstanding work and [README](../../README.md#install-the-filesystem-cli-on-linux) for installation.
