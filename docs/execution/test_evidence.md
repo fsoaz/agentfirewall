@@ -103,3 +103,16 @@ The initial host installation failed `npm ls --depth=0` with TypeScript 5.9.3, P
 - `minimum-runtime` installed locked dependencies, type checked, passed all 49 tests with zero skips and built the CLI on Node 22.18.0.
 - `verify` passed all 49 tests with zero skips on Node 22.23.5. The filesystem fixture ran on Node 24.22.3 and recorded two primary forwards for file-1 and zero denied forwards. The installed CLI recorded zero invalid-policy launches and zero doctor tool calls. Retention, browser checks and inventory upload passed. Both audits reported zero vulnerabilities.
 - `codeql` and `secrets` completed successfully.
+
+### Post-merge verification
+
+After [PR #13](https://github.com/fsoaz/agentfirewall/pull/13), [push run 48905262733](https://github.com/fsoaz/agentfirewall/actions/runs/48905262733) passed on `main` at `6248bcd719169636342868d14b59123cae45535a`. The results below come from the hosted job logs.
+
+| Job | Observed outcome |
+| --- | --- |
+| Minimum runtime | Node 22.18.0 passed locked installation, type checking, 49 tests with zero failures or skips and CLI compilation. |
+| Full verification | Node 22.23.5 passed type checking, 49 tests with zero failures or skips, both retention checks, both browser replays, downloads and mobile layout. Both audits reported zero vulnerabilities. CycloneDX upload succeeded. |
+| Full verification, Linux integrations | Node 24.22.3 ran filesystem server 2.4.1. Two direct reads succeeded. Both primary mediated requests targeted file-1 and denials added zero forwards. The installed CLI recorded zero invalid-policy spawns, zero doctor tool calls and two granted primary forwards. Restart and empty-grant checks passed. |
+| CodeQL and secret scanning | Both jobs passed. |
+
+The run verifies this revision under the [CI configuration](../../.github/workflows/ci.yml). Release selection and production controls remain separate [roadmap items](../ROADMAP.md#outstanding-verification).

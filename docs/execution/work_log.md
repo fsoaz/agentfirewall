@@ -11,5 +11,6 @@
 | v0.4 | Verified the proxy against an independent synthetic upstream, including single-attempt forwarding and contract drift. |
 | v0.5 | Verified per-file grants with an unmodified filesystem server and a separate wire observer. Tagged the verified baseline locally. |
 | v0.6 | Packaged the CLI and verified JSON policy validation, diagnostics, installed serving, and restart semantics from a separate consumer project. |
+| Technical baseline | Added Node 22.18.0 compatibility checks alongside full Linux verification in `540bf58`. [Post-merge CI](test_evidence.md#post-merge-verification) passed on `6248bcd`. The [handoff](current_task.md) records remaining decisions. |
 
 See [v0.1 review notes](review_notes.md) and [test evidence](test_evidence.md).
