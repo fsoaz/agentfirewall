@@ -94,4 +94,12 @@ The initial host installation failed `npm ls --depth=0` with TypeScript 5.9.3, P
 - **Installed CLI.** The tarball check and production-only consumer installation passed. Invalid policies launched zero configured subprocesses. Doctor issued zero tool calls. The primary session forwarded two granted reads. Policy lifetime, restart, empty grants and child cleanup passed.
 - **Dependencies.** Both npm audits reported zero vulnerabilities at verification time. Temporary CycloneDX 1.5 inventories contained 21 host components and 12 fixture components.
 
-[Hosted CI run 47544086012](https://github.com/fsoaz/agentfirewall/actions/runs/47544086012) succeeded for the baseline commit before the workflow edit. Local YAML parsing and comparison against that commit confirmed unchanged triggers, permissions and existing jobs, reused action pins and the exact minimum version. Hosted verification of the revised workflow remains pending an authorized push to main or pull request.
+[Hosted CI run 47544086012](https://github.com/fsoaz/agentfirewall/actions/runs/47544086012) succeeded for the baseline commit before the workflow edit. Local YAML parsing and comparison against that commit confirmed unchanged triggers, permissions and existing jobs, reused action pins and the exact minimum version.
+
+### Hosted CI verification
+
+[Run 48904506200](https://github.com/fsoaz/agentfirewall/actions/runs/48904506200) passed on the push of `540bf586ef8749a4a984580ca224f9ad057c5cdc` to `main`. All four jobs succeeded.
+
+- `minimum-runtime` installed locked dependencies, type checked, passed all 49 tests with zero skips and built the CLI on Node 22.18.0.
+- `verify` passed all 49 tests with zero skips on Node 22.23.5. The filesystem fixture ran on Node 24.22.3 and recorded two primary forwards for file-1 and zero denied forwards. The installed CLI recorded zero invalid-policy launches and zero doctor tool calls. Retention, browser checks and inventory upload passed. Both audits reported zero vulnerabilities.
+- `codeql` and `secrets` completed successfully.
