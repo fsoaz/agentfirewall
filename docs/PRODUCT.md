@@ -1,5 +1,7 @@
 # AgentFirewall product scope
 
+AgentFirewall helps developers limit an agent's access to approved resources. The trusted host decides which tool and resource pairs a run may use. The gateway enforces those grants before an adapter can act.
+
 ## Current implementation
 
 The developer-facing alpha provides a locally installable CLI for one Linux filesystem integration. Operators validate a trusted JSON policy, check prerequisites with `doctor`, and expose `files.read` to an MCP host with `serve`. The grant applies to logical file IDs in an operator-controlled directory. The verified upstream is filesystem server 2.4.1 under Node 24.x.
@@ -15,8 +17,21 @@ Developers can also [embed the gateway](../README.md#embed-the-authorization-gat
 - Authorization precedes execution. A permitted call can still fail. A send without a validated result can leave the upstream effect unknown and must never trigger an automatic retry.
 - Release closes admission even during pending resolution. An adapter that already entered may finish.
 - The CLI accepts a logical file ID. The grant covers a location in an operator-controlled tree. A replacement file must pass fresh checks. Editing the policy changes permissions only after restart.
+- The root and all ancestors must be searchable, link-free directories. A detected invalid hierarchy or changed root device or inode blocks the granted operation and requires reconnecting, even under concurrent cancellation. A valid ancestor replacement preserving the root is allowed.
 
 See the [interface contracts](standards/api_rules.md) for error codes and limits and the [roadmap](ROADMAP.md) for undecided scope.
+
+## Confirmed pilot objectives
+
+The first pilot targets Linux developers using Codex CLI for repository onboarding and feature implementation. AgentFirewall will supply approved context from a separate protected directory. Only trusted operators or trusted automation may modify that tree. The host will control edits and test execution in the development workspace.
+
+The pilot succeeds when Codex completes a representative feature and its tests, and independent observations confirm that granted reads reached the upstream while actual denied requests added zero protected forwards. A run with no denied requests cannot demonstrate that last condition.
+
+The operator must verify that automatic relaunch is disabled and review any changed root before manually restarting the service. [Host compatibility and recovery](ROADMAP.md#codex-cli-pilot) still need verification.
+
+## Product boundaries
+
+The installed CLI mediates selected reads. It does not govern workspace writes, shell commands, direct filesystem access or downstream use of returned text. Any restrictions on those activities require separate controls. See the [intended pilot architecture](ARCHITECTURE.md#intended-codex-cli-pilot) and [open decisions](ROADMAP.md#open-decisions).
 
 ## Scripted replay demonstration
 

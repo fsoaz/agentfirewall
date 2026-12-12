@@ -1,8 +1,8 @@
 # Agent Firewall
 
-Agent Firewall authorizes MCP tool calls against host-owned per-run grants. The v0.6 developer CLI runs on Linux from a locally installed npm tarball. A JSON policy maps logical file IDs to files and selects which IDs the upstream filesystem server may read through the proxy.
+AgentFirewall lets Linux developers choose which files an MCP client may read through `files.read`. The v0.6 CLI installs from a local npm tarball. An operator-owned JSON policy maps logical IDs to files and grants access by ID. The gateway controls calls routed through it. The host must separately restrict direct file and shell access.
 
-Start with the CLI walkthrough below to configure a real filesystem read. To explore how decisions and adapter effects are recorded, run the [scripted dashboard demo](#run-locally). See the [clean-install verification results](docs/execution/test_evidence.md#v06-installed-cli).
+Start with the CLI walkthrough below for a real filesystem read. Developers can also [embed the gateway from source](#embed-the-authorization-gateway) or [run the scripted dashboard](#run-locally) to explore decisions and adapter effects using synthetic data. See the [clean-install verification results](docs/execution/test_evidence.md#v06-installed-cli).
 
 ## Install the filesystem CLI on Linux
 
@@ -31,9 +31,9 @@ From the consumer project:
 ./node_modules/.bin/agentfirewall doctor --config /absolute/path/to/firewall.json
 ```
 
-Validation is offline. Both doctor and serve execute the operator-configured programs, check the installed package and verify discovery. Use only configurations and executables you trust. Keep the root under operator control during each read. Files can be replaced between calls. The upstream opens files in its own process. The proxy resolves the configured root to its real path. Below that root it rejects symlink components, multiply linked files and non-regular files. Both the file and returned text must fit within 4,096 bytes.
+`validate` reads the configuration file and checks its syntax, paths and grants offline. It does not inspect the root, mapped files, upstream executable or upstream installation, or run any configured program. Both `doctor` and `serve` check the filesystem, execute the operator-configured programs and verify discovery. Use only configurations and executables you trust. Both the file and returned text must fit within 4,096 bytes. Mapped files must be regular, singly linked and reachable without symlinks.
 
-Configure your local MCP host using absolute paths:
+For hosts that accept an `mcpServers` JSON configuration, use absolute paths as in this example.
 
 ```json
 {"mcpServers":{"agentfirewall":{
@@ -43,6 +43,22 @@ Configure your local MCP host using absolute paths:
 ```
 
 Call `files.read` with `{"fileId":"public-document"}` for an allowed read. The private ID returns `RESOURCE_NOT_GRANTED`. Restart the server to apply policy edits. Exit codes are 0 for success, 1 for policy or runtime failure, and 2 for invalid command usage.
+
+### Migrating an existing filesystem policy
+
+**Breaking change for linked roots and parent traversal.** The configured root and all its ancestors must be searchable directories with no symlinks. An explicit `..` component in `root` fails offline validation. Absolute paths and paths relative to the configuration file remain supported.
+
+1. Identify the intended physical directory and verify its ownership and access permissions, including every ancestor.
+2. Set `root` to a direct, link-free path without `..` components. Use an absolute path if the configuration directory itself is reached through a link.
+3. Run `validate` and `doctor` above, then restart the MCP server and reconnect the host.
+
+Keep the hierarchy under operator control during startup and reads. A granted read that detects an invalid hierarchy or changed root device or inode permanently invalidates the authorization run. Restoring the path cannot revive that run. Replacing a regular mapped file between calls is supported after fresh checks. The upstream opens files separately, so validation cannot prevent all races. See [secure Linux deployment](#secure-linux-deployment).
+
+### Planned Codex CLI pilot
+
+The [Linux pilot](docs/PRODUCT.md#confirmed-pilot-objectives) will use AgentFirewall to supply approved context for repository onboarding. Codex CLI will implement and test a feature in a separate workspace under host controls. Codex CLI compatibility and restart behavior remain unverified. The generic configuration above has not been validated for Codex CLI.
+
+For the pilot, disable automatic relaunch and verify that it stays disabled. After a root identity failure, the operator must review the intended directory, ownership and policy before manually restarting and reconnecting. A new process captures a fresh root identity and cannot enforce this review itself.
 
 ## Run locally
 
@@ -133,7 +149,7 @@ The cross-process verification recorded three discoveries and two upstream execu
 
 ### Verify the filesystem integration on Linux
 
-Use Node 22.18+ for the gateway and set `NODE24_BIN` to the absolute path of a separate Node 24 executable. From the repository root:
+Run these checks from the repository root as an unprivileged user with a searchable, link-free temporary directory. Use Node 22.18+ for the gateway and set `NODE24_BIN` to the absolute path of a separate Node 24 executable.
 
 ```sh
 npm ci
@@ -142,7 +158,7 @@ NODE24_BIN="$NODE24_BIN" npm run test:filesystem
 NODE24_BIN="$NODE24_BIN" npm run test:cli
 ```
 
-The installed CLI check builds, packs and installs the CLI in a temporary consumer project with development dependencies omitted. It checks offline validation, discovery-only diagnostics and grant changes after restart.
+The installed CLI check builds, packs and installs the CLI in a temporary consumer project with development dependencies omitted. It checks offline validation, discovery-only diagnostics and grant changes after restart. See the [local strict-root verification results](docs/execution/test_evidence.md#strict-root-validation).
 
 The filesystem check starts the locked filesystem server 2.4.1 with a temporary root, read-only mode, and confined roots. Both control files are readable directly. Through the proxy, only the granted logical file ID is readable. A separate stdio observer counts forwarded tool requests and correlates their responses without recording file contents.
 

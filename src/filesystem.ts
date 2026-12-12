@@ -1,6 +1,7 @@
 import { lstatSync, realpathSync } from "node:fs";
 import { isAbsolute, join, relative, resolve, sep } from "node:path";
 import { hasExactKeys } from "./contracts.ts";
+import { validateRoot, type RootSnapshot } from "./root.ts";
 import { mappedProxy } from "./proxy.ts";
 import contract from "./read-contract.json" with { type: "json" };
 
@@ -22,18 +23,24 @@ function contained(root: string, path: string) {
   return part !== "" && !isAbsolute(part) && part !== ".." && !part.startsWith(".." + sep);
 }
 
-export function filesystemProxy(root: string, files: Record<string, string>, granted: string[], command: string,
+export function filesystemProxy(root: RootSnapshot, files: Record<string, string>, granted: string[], command: string,
   args: string[], preflight = false) {
-  const base = realpathSync(root);
+  const base = root.path;
+  function checkRoot(): undefined { validateRoot(base, root); }
+  checkRoot();
   const paths = new Map(Object.entries(files));
   for (const id of paths.keys()) {
     if (!/^[A-Za-z0-9_-]+$/.test(id)) throw new Error("Invalid logical file ID");
   }
-  function checked(id: string) {
+  function location(id: string) {
     const mapped = paths.get(id);
     if (!mapped || mapped.split(sep).includes("..")) throw new Error("Invalid mapping");
     const path = resolve(base, mapped);
     if (!contained(base, path)) throw new Error("Outside fixture");
+    return path;
+  }
+  function checked(id: string) {
+    const path = location(id);
     let current = base;
     for (const part of relative(base, path).split(sep)) {
       current = join(current, part);
@@ -53,7 +60,9 @@ export function filesystemProxy(root: string, files: Record<string, string>, gra
     resolve(id) {
       return id.length <= 128 && paths.has(id) ? id : undefined;
     },
-    arguments: (id) => ({ path: checked(id) }),
+    arguments: (id) => ({ path: location(id) }),
+    checkRoot,
+    checkResource(id) { checked(id); },
     text: readText,
   });
 }

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, renameSync, symlinkSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -30,6 +30,7 @@ try {
   mkdirSync(consumer);
   mkdirSync(cwd);
   const packed = JSON.parse(execFileSync("npm", ["pack", "--ignore-scripts", "--json", "--pack-destination", base], { encoding: "utf8" }))[0];
+  assert.ok(packed.files.some(({ path }) => path === "dist/root.js"));
   assert.ok(packed.files.every(({ path }) => /^(dist\/|README.md$|LICENSE$|package.json$)/.test(path)));
   execFileSync("npm", ["install", "--omit=dev", "--no-audit", "--no-fund", join(base, packed.filename)], { cwd: consumer });
   const cli = join(consumer, "node_modules/.bin/agentfirewall");
@@ -40,14 +41,22 @@ try {
 const fs = require("node:fs");
 if (process.env.AF_SYNTHETIC_ENV_CHECK) process.exit(4);
 fs.appendFileSync(${JSON.stringify(log)}, JSON.stringify({launch:true})+"\\n");
+const mode = fs.readFileSync(${JSON.stringify(join(base, "mode"))}, "utf8");
 if (process.argv[2] === "--version") {
+  if (mode === "version") {
+    fs.renameSync(${JSON.stringify(root)}, ${JSON.stringify(root + "-saved")});
+    fs.cpSync(${JSON.stringify(root + "-saved")}, ${JSON.stringify(root)}, { recursive: true });
+  }
   process.stdout.write(require("node:child_process").execFileSync(${JSON.stringify(bin)}, ["--version"]));
 } else {
   const [entry, ro, confined, root] = process.argv.slice(2);
   if(ro !== "--read-only" || confined !== "--confine-roots") process.exit(3);
-  process.argv = [process.execPath,"observer",${JSON.stringify(log)},${JSON.stringify(bin)},entry,root];
+  process.argv = [process.execPath,"observer",${JSON.stringify(log)},${JSON.stringify(bin)},entry,root,mode];
+  if (root !== ${JSON.stringify(root)}) process.exit(5);
   import(${JSON.stringify(new URL("./filesystem/observer.mjs", import.meta.url).href)});
 }`, { mode: 0o755 });
+  const mode = join(base, "mode");
+  writeFileSync(mode, "normal");
   save();
   assert.equal(command("validate").status, 0);
   assert.equal(run("validate", "--config", filename, "--config", filename).status, 2);
@@ -56,6 +65,78 @@ if (process.argv[2] === "--version") {
   assert.deepEqual(events(), []);
   writeFileSync(join(root, "approved"), "public fixture");
   writeFileSync(join(root, "restricted"), "private fixture");
+  save();
+
+  const preload = join(base, "inspect.cjs");
+  writeFileSync(preload, `
+const fs = require("node:fs");
+const targets = ${JSON.stringify([conf, shim, fixture])};
+const offline = process.argv.includes("validate");
+for (const name of ["statSync", "lstatSync", "accessSync", "existsSync", "realpathSync", "readFileSync", "openSync"]) {
+  const original = fs[name];
+  fs[name] = function(path, ...args) {
+    if (offline && path !== ${JSON.stringify(filename)} && typeof path === "string" &&
+        targets.some(t => path === t || path.startsWith(t + "/"))) process.exit(6);
+    const result = original(path, ...args);
+    if (!offline && name === "realpathSync" && path === ${JSON.stringify(join(root, "restricted"))}) {
+      fs.renameSync(${JSON.stringify(root)}, ${JSON.stringify(root + "-saved")});
+    }
+    return result;
+  };
+  Object.assign(fs[name], original);
+}
+require("node:module").syncBuiltinESMExports();
+`);
+  const instrument = (action) => spawnSync(process.execPath, ["--require", preload, cli, action, "--config", filename],
+    { cwd, encoding: "utf8", timeout: 15000 });
+  assert.equal(instrument("validate").status, 0);
+  assert.deepEqual(events(), []);
+  assert.notEqual(process.getuid(), 0, "Run permission checks as an unprivileged account");
+  symlinkSync(root, join(conf, "linked"));
+  symlinkSync(conf, join(conf, "ancestor"));
+  symlinkSync("absent", join(conf, "dangling"));
+  symlinkSync("loop", join(conf, "loop"));
+  const locked = join(conf, "locked");
+  mkdirSync(join(locked, "child"), { recursive: true });
+  chmodSync(locked, 0);
+  const invalid = ["linked", "ancestor/docs", "dangling", "loop", "absent", "docs/approved",
+    "docs/approved/nested", "locked", "locked/child", "docs/../docs"];
+  try {
+    for (const path of invalid) {
+      policy.root = path;
+      save();
+      assert.equal(instrument("validate").status, path.includes("..") ? 1 : 0, path);
+      for (const action of ["doctor", "serve"]) {
+        const result = command(action);
+        assert.equal(result.status, 1, action + " " + path);
+        assert.equal(result.stdout, "");
+        assert.equal(result.stderr.trim(), "AgentFirewall startup failed");
+        assert.deepEqual(events(), []);
+      }
+    }
+  } finally { chmodSync(locked, 0o700); }
+  console.log(invalid.length * 2, "invalid root starts, zero configured launches, uid", process.getuid());
+  policy.root = root;
+  save();
+  for (const phase of ["version", "preconnect", "discovery"]) {
+    writeFileSync(mode, phase);
+    for (const action of ["doctor", "serve"]) {
+      const start = events().length;
+      const result = phase === "preconnect" ? instrument(action) : command(action);
+      assert.equal(result.status, 1, action + " " + phase);
+      assert.equal(result.stdout, "");
+      const observed = events().slice(start);
+      assert.equal(observed.filter(e => e.launch).length, phase === "discovery" ? 2 : 1);
+      assert.equal(observed.filter(e => "discovery" in e).length, phase === "discovery" ? 1 : 0);
+      assert.equal(calls().length, 0);
+      if (phase === "version") rmSync(root, { recursive: true });
+      renameSync(root + "-saved", root);
+    }
+  }
+  writeFileSync(mode, "normal");
+  assert.equal(command("doctor").status, 0);
+  assert.equal(calls().length, 0);
+  policy.root = "docs";
   save();
 
   const fake = join(base, "fake");
@@ -103,12 +184,16 @@ if (process.argv[2] === "--version") {
       });
     } finally { await client.close(); }
   }
+  policy.root = root;
+  save();
   await session(async (read) => {
     await read("public", true);
     await read("private", false);
     await read("public", true);
   });
   assert.deepEqual(calls().map((row) => row.file), ["file-1", "file-1"]);
+  policy.root = "docs";
+  save();
   const doctor = command("doctor");
   assert.equal(doctor.status, 0, doctor.stderr);
   assert.equal(calls().length, 2);

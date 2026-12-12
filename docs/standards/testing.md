@@ -44,6 +44,8 @@ Confirm both manifests and lockfiles stayed unchanged. Record the advisory count
 
 Set `NODE24_BIN` to an absolute Node 24 executable and install the separately locked upstream as described in the [filesystem walkthrough](../../README.md#verify-the-filesystem-integration-on-linux). Run `npm run test:filesystem` to compare direct and mediated reads. Run `npm run test:cli` to build, pack, install and exercise the production CLI from a temporary consumer project. These dedicated checks run separately from `npm test`.
 
+Run the Linux checks as an unprivileged user with a searchable, link-free temporary directory. They fail explicitly under UID 0 because that environment cannot establish ordinary directory search restrictions. [Root mutation checks](../../checks/filesystem/roots.ts) compare gateway outcomes, request-time metadata probes and independent discovery and protected-send counts. The installed CLI harness instruments configured executable launches and changes the root during startup. Require zero launches for initially invalid roots, zero protected sends for failed checks and confirmed child cleanup.
+
 The installed check observes zero configured subprocess launches for invalid policies, discovery-only diagnostics, and two granted forwards in the primary allow–deny–allow session. Separate sessions cover policy edits and restarts. The measured quantities are protocol requests.
 
 For a launch smoke test, run `npm start` and follow the [demo walkthrough](../../README.md#walkthrough). Check that the dashboard and both [replay requests](api_rules.md#local-http) return HTTP 200 and each version 1 report passes all four invariants. Stop the server after the check. Record observed outcomes in [test evidence](../execution/test_evidence.md).

@@ -2,26 +2,41 @@
 
 ## Implemented
 
-The [milestone history](context/roadmap.md) covers the scripted dashboard, embeddable gateway, local MCP sessions, proxy, Linux filesystem integration and v0.6 CLI. The [product guide](PRODUCT.md) describes supported behavior. The repository does not identify an approved next release, deadline or feature set.
+The [milestone history](context/roadmap.md) covers the scripted dashboard, embeddable gateway, local MCP sessions, proxy, Linux filesystem integration and v0.6 CLI. The [product guide](PRODUCT.md) describes supported behavior. Strict root validation and session-scoped replacement detection are implemented with [local verification evidence](execution/test_evidence.md#strict-root-validation).
 
-The [December 11 baseline](execution/test_evidence.md#december-11-2026-technical-baseline) records the full local Linux checks and a separate Node 22.18.0 install, regression run and CLI build. [Hosted CI](execution/test_evidence.md#hosted-ci-verification) passed the minimum-runtime, full verification and security jobs on `540bf58`. The [post-merge run](execution/test_evidence.md#post-merge-verification) also passed on `6248bcd`, including production-only CLI installation and Linux filesystem checks.
+The [December 12 technical baseline](TECHNICAL_BASELINE.md) records passing builds and 52/52 tests on both Node 22.18.0 and 22.23.4, plus Linux integration and installed CLI verification. [Hosted CI on `4441902`](https://github.com/fsoaz/agentfirewall/actions/runs/48906175614) passed before the local hardening changes.
+
+**Next engineering action:** [Review the complete candidate inputs](execution/current_task.md#recommended-next-action), including the untracked validator, Linux regression harness and baseline report. Candidate verification is still pending.
+
+## Codex CLI pilot
+
+The confirmed next objective is to evaluate the [onboarding and implementation workflow](PRODUCT.md#confirmed-pilot-objectives) on Linux. No pilot result or release date has been established.
+
+1. Select a representative repository, feature and tests. Verify Codex CLI discovery and invocation of `files.read`.
+2. Test direct-access restrictions separately from MCP denials using a protected tree and a separate writable workspace. Verify automatic relaunch is disabled and exercise [operator-reviewed recovery](../README.md#planned-codex-cli-pilot).
+3. Evaluate the completed feature and test results. Correlate granted and denied requests with authorization outcomes and independent upstream observations. Count discovery separately from protected reads and keep sensitive contents out of evidence.
 
 ## Outstanding verification
 
-- **Release evidence.** No release candidate has been selected in the repository. When one is chosen, match its exact revision to the runtime versions, hosted checks and installed tarball results. Repeat verification for any changed candidate.
+- **Release evidence.** Select an exact candidate and verify its installed tarball, runtime matrix and hosted CI, including CodeQL. Repeat verification for any changed candidate.
+- **External compatibility.** Verify [strict root migration](../README.md#migrating-an-existing-filesystem-policy) against real Linux installations. Existing repository examples use direct paths. External deployment compatibility remains unverified.
 - **Hosted demo and disclosure.** Vercel firewall and spending controls remain unverified. GitHub private vulnerability reporting was still disabled at the `6248bcd` handoff. Follow the [private contact instructions](../SECURITY.md) and confirm any changes with the owner.
 
 ## Proposed improvements
 
 The following are suggestions for prioritization. No delivery dates or owners have been assigned.
 
-1. Decide whether symlinks are permitted in the configured root and its ancestors before changing behavior. The [engineering handoff](execution/current_task.md#recommended-next-action) lists prerequisites and acceptance checks. Track version metadata and package inventory risks in [technical debt](TECHNICAL_DEBT.md).
-2. Evaluate the existing CLI with an external developer and a representative MCP host. Record installation friction, discovery compatibility and observed allowed and denied forwarding before choosing another integration.
+1. Observe an external developer installing the CLI and use the results to simplify setup before selecting another integration.
+2. Evaluate stricter package inventory checks and runtime type compatibility using the [technical debt assessment](TECHNICAL_DEBT.md).
 
 ## Open decisions
 
-- Who is the primary user, and should the next milestone focus on the CLI, source embedding or another integration?
-- Which hosts and platforms should receive explicit compatibility testing?
-- Should a configured root or its ancestors be allowed to contain symlinks?
-- Are restart-based policy changes and in-memory evidence sufficient for the intended use?
-- Should the dashboard remain a scripted demonstration? Remote access, identity and tenant isolation have no agreed design.
+| Priority | Decisions still needed |
+| --- | --- |
+| High | Which information may enter the protected tree, and how may Codex use returned text? |
+| High | Which access guarantees must extend beyond MCP, and how will the host restrict direct access? |
+| High | Who assigns task permissions, and how should the workflow respond to an ordinary denial? |
+| Medium | Which repository and feature represent the pilot? Will the 4,096-byte limit accommodate the required documents? |
+| Medium | Are restart-based policy changes and in-memory evidence sufficient, or do operators need live revocation or longer retention? |
+| Medium | How should the CLI be distributed and released beyond local tarballs? |
+| Lower | Which additional hosts and platforms warrant support? Should the dashboard remain a scripted demonstration? Remote access, identity and tenant isolation have no agreed design. |

@@ -6,6 +6,10 @@ Run `agentfirewall <validate|doctor|serve> --config <file>`. Exit codes are 0 fo
 
 The filesystem session advertises `files.read` with exactly one string argument, `fileId`. The operator selects the mapping and grants. A successful read returns one MCP text item containing up to 4,096 UTF-8 bytes. A known, eligible file outside the grant returns `isError: true` with `RESOURCE_NOT_GRANTED`. Unknown tool names produce a protocol error. Policy edits take effect when the process restarts.
 
+`validate` reads the policy and rejects explicit `..` components in the configured root before normalization. It neither inspects configured filesystem or upstream locations nor executes configured programs. Both `doctor` and `serve` reject initially missing, unsearchable, linked or non-directory root components with exit 1 before invoking the configured runtime.
+
+A granted read that detects an invalid or replaced root records an allow and failed execution, with zero protected sends. The session is invalidated even if cancellation overlaps detection. A responding failed tool call returns `EXECUTION_FAILED` without paths or internal errors. Reconnect to establish a new session. An invalid mapped file alone is recoverable.
+
 ## Local HTTP
 
 `POST /api/replays` accepts `application/json` with a body of up to 1,024 bytes. The JSON object has exactly one field, `scenarioId`, set to `"benign"` or `"suspicious"`.

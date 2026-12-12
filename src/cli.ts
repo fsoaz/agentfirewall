@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 import { execFileSync } from "node:child_process";
-import { openSync, closeSync, readSync, readFileSync, realpathSync, existsSync, statSync } from "node:fs";
+import { openSync, closeSync, readSync, readFileSync, realpathSync, existsSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { serveStdio, StdioServerTransport } from "@modelcontextprotocol/server/stdio";
+import { validateRoot } from "./root.ts";
 import { filesystemProxy } from "./filesystem.ts";
 import { maxPolicyBytes, parsePolicy } from "./policy.ts";
 
@@ -31,6 +32,7 @@ async function main() {
     return 0;
   }
   if (process.platform !== "linux") throw new Error("Filesystem mapping requires Linux");
+  const root = validateRoot(policy.root);
   const entry = realpathSync(policy.entry);
   let dir = dirname(entry);
   while (!existsSync(join(dir, "package.json"))) {
@@ -44,9 +46,8 @@ async function main() {
   }
   const version = execFileSync(policy.node, ["--version"], { encoding: "utf8", timeout: 5000, env: {}, stdio: ["ignore", "pipe", "ignore"] });
   if (!/^v24\.\d+\.\d+\s*$/.test(version)) throw new Error("upstream.node must run Node 24.x");
-  if (!statSync(policy.root).isDirectory()) throw new Error("root must be a directory");
-  const session = await filesystemProxy(policy.root, policy.resources, policy.grant, policy.node,
-    [entry, "--read-only", "--confine-roots", policy.root], true);
+  const session = await filesystemProxy(root, policy.resources, policy.grant, policy.node,
+    [entry, "--read-only", "--confine-roots", root.path], true);
   if (command === "doctor") {
     await session.close();
     console.log("Runtime, filesystem mappings, and upstream descriptor verified");

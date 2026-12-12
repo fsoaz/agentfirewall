@@ -14,6 +14,9 @@ interface Mapping {
   field: string;
   resolve(selector: string): string | undefined;
   arguments(id: string): Record<string, string>;
+  // Explicit undefined keeps asynchronous validators out of the send boundary.
+  checkRoot?(): undefined;
+  checkResource?(id: string): undefined;
   text(result: unknown): string;
 }
 
@@ -35,9 +38,10 @@ export async function mappedProxy(configuration: {
   const send = transport.send.bind(transport);
   transport.send = async (message) => {
     if ("method" in message && message.method === "tools/call") {
-      if (!beforeToolSend) throw new Error("Unexpected tool send");
-      beforeToolSend();
+      const consume = beforeToolSend;
       beforeToolSend = undefined;
+      if (!consume) throw new Error("Unexpected tool send");
+      consume();
     }
     await send(message);
   };
@@ -143,6 +147,12 @@ export async function mappedProxy(configuration: {
     if (evidence.length === 1024) evidence.shift();
     evidence.push(record);
     total++;
+    // The SDK can reject with cancellation instead of the transport error.
+    let validationFailure: "root" | "resource" | undefined;
+    function assertSendActive() {
+      signal.throwIfAborted();
+      if (!active || performance.now() >= deadline) throw new Error("Invocation expired");
+    }
     try {
       if (!active) throw new Error();
       await verify(signal);
@@ -151,8 +161,16 @@ export async function mappedProxy(configuration: {
       try { args = mapping.arguments(id); } catch { throw new MappingUnavailable(); }
       signal.throwIfAborted();
       beforeToolSend = () => {
-        signal.throwIfAborted();
-        if (!active || performance.now() >= deadline) throw new Error("Invocation expired");
+        assertSendActive();
+        try { mapping.checkRoot?.(); } catch {
+          validationFailure = "root";
+          throw new Error("Session unavailable");
+        }
+        try { mapping.checkResource?.(id); } catch {
+          validationFailure = "resource";
+          throw new MappingUnavailable();
+        }
+        assertSendActive();
         record.state = "attempted";
         attempts++;
       };
@@ -161,7 +179,10 @@ export async function mappedProxy(configuration: {
       responses++;
       return mapping.text(result);
     } catch (error) {
-      if (error instanceof MappingUnavailable || (signal.aborted && record.state === "blocked")) throw error;
+      if (validationFailure !== "root") {
+        if (validationFailure === "resource" || error instanceof MappingUnavailable) throw error;
+        if (signal.aborted && record.state === "blocked") throw error;
+      }
       await close();
       throw new Error("Forwarding failed");
     } finally {
@@ -170,8 +191,10 @@ export async function mappedProxy(configuration: {
   }
 
   try {
+    mapping.checkRoot?.();
     await client.connect(transport, { timeout, signal: AbortSignal.timeout(timeout) });
     await verify();
+    mapping.checkRoot?.();
     if (!active) throw new Error();
     const gateway = new AuthorizationGateway([defineTool({
       name: mapping.tool,

@@ -2,11 +2,20 @@
 
 Priorities below are engineering recommendations. The observations describe repository behavior. The possible consequences have not been demonstrated as incidents. See the [roadmap](ROADMAP.md) for release evidence and product decisions.
 
-## High priority for clarifying the filesystem guarantee
+## Pilot risks
 
-**Configured root.** The [CLI](../src/cli.ts) uses `statSync` on the root. The [mapping](../src/filesystem.ts) resolves the root before walking descendant components with `lstatSync`. The [Linux checks](../checks/filesystem/verify.ts) exercise linked descendants but do not establish a rule for a linked root or its ancestors. An operator could assume the same rejection applies to the entire configured path.
+The repository contains no [Codex CLI pilot](ROADMAP.md#codex-cli-pilot) results. The proposed checks below address gaps in the existing evidence.
 
-**Proposed action.** Decide the root policy and exercise it in both startup and mediated-read checks using disposable directories. Preserve the [operator-controlled tree assumption](ARCHITECTURE.md#filesystem-cli-and-mcp-proxy) because the upstream opens the file separately.
+| Priority | Observed boundary | Risk and proposed verification |
+| --- | --- | --- |
+| High | The [CLI](../src/cli.ts) captures root identity on each startup. | An automatic relaunch could accept a replacement before operator review. Verify Codex CLI restart behavior, disable automatic relaunch and exercise manual recovery. |
+| High | The [gateway](ARCHITECTURE.md#intended-codex-cli-pilot) mediates only calls routed through it. | Other host tools could read protected context directly. Verify the chosen access restrictions independently of MCP denials. |
+| Medium | The [root checks](../checks/filesystem/roots.ts) observe a downstream connection returning `INTERNAL_ERROR` after invalidation. | The host may retain an unusable tool. Check how operators recognize and recover from this state before changing process exit behavior. |
+| Medium | [Bounded histories](standards/api_rules.md#bounded-session-evidence) can evict entries and are lost at process exit. | A later review may lack the original decision. Establish evidence and retention needs before considering persistent storage. |
+
+## Filesystem compatibility
+
+Linked roots and ancestors are rejected, and explicit parent traversal fails offline validation. The [migration guide](../README.md#migrating-an-existing-filesystem-policy) describes the breaking change. External installations have not been inventoried. Verify real deployment paths before release. The [threat model](ARCHITECTURE.md#filesystem-cli-and-mcp-proxy) still requires operator control during startup and reads.
 
 ## Local dependency consistency
 
@@ -17,8 +26,11 @@ The [December 11 checks](execution/test_evidence.md#december-11-2026-technical-b
 | Verified observation | Risk | Proposed action |
 | --- | --- | --- |
 | The [manifest](../package.json) supports Node 22.18+ with Node 26 type declarations. The [local and hosted checks](execution/test_evidence.md#hosted-ci-verification) passed on 22.18.0. | Newer declarations can admit unavailable APIs in paths the regression suite misses. Browser, filesystem and installed CLI checks run on current 22.x. | Review the type baseline when updating Node dependencies. |
-| The [build](../tsconfig.build.json) emits into `dist/`. The [package check](../checks/installed-cli.mjs) permits every file under that directory. | An incremental local build could package obsolete output. | Compare a clean tarball inventory with a rebuild after an output is retired. Check expected files explicitly. |
-| The [proxy client](../src/proxy.ts) reports 0.4.0 while the [session server](../src/session.ts) and package report 0.6.0. | Operators may misidentify the running build. | Confirm whether component versions are independent. Document the convention or align and test the identifiers. |
+| The [build](../tsconfig.build.json) emits into `dist/`. The [package check](../checks/installed-cli.mjs) requires `dist/root.js` but permits additional files there. | An incremental local build could package obsolete output. | Compare a clean tarball inventory with a rebuild after an output is retired. Check expected files explicitly. |
+
+## Low priority for version metadata
+
+The [proxy client](../src/proxy.ts) reports 0.4.0 while the [session server](../src/session.ts) and package report 0.6.0. Operators may misidentify the running build. Confirm whether component versions are independent. Document the convention or align and test the identifiers.
 
 ## Monitor before refactoring
 

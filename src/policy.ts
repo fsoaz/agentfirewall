@@ -37,7 +37,9 @@ export function parsePolicy(source: string, filename: string) {
   const node = path(p.upstream.node, "upstream.node");
   const entry = path(p.upstream.entry, "upstream.entry");
   requireField(isAbsolute(node) && isAbsolute(entry), "upstream paths must be absolute");
-  const root = resolve(dirname(filename), path(p.root, "root"));
+  const configuredRoot = path(p.root, "root");
+  requireField(!configuredRoot.split("/").includes(".."), "root");
+  const root = resolve(dirname(filename), configuredRoot);
   requireField(p.resources && typeof p.resources === "object" && !Array.isArray(p.resources), "resources");
   const resources: Record<string, string> = Object.create(null);
   const seen = new Set<string>();

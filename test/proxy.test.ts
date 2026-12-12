@@ -7,6 +7,7 @@ import { test, type TestContext } from "node:test";
 import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 import { AuthorizationGateway } from "../src/core.ts";
+import { mappedProxy } from "../src/proxy.ts";
 import { createProxy, proxyConfig } from "../examples/proxy-session.ts";
 
 function fixture(t: TestContext) {
@@ -240,4 +241,101 @@ test("cancellation at the SDK tool request boundary records zero wire sends", as
     await client.close();
     await proxy.close();
   }
+});
+
+test("protected sends consume validation before entry and recover after wrapped resource failures", async (t) => {
+  const f = fixture(t);
+  let checks = 0;
+  let duplicate: Promise<void> | undefined;
+  const connect = Client.prototype.connect;
+  t.mock.method(Client.prototype, "connect", function (this: Client, ...args: Parameters<typeof connect>) {
+    const transport = args[0];
+    if (transport instanceof StdioClientTransport) {
+      const send = transport.send.bind(transport);
+      transport.send = async (message) => {
+        if ("method" in message && message.method === "tools/call" && !checks) {
+          const first = send(message);
+          // The validator already threw synchronously, but forward's finally has not run.
+          duplicate = assert.rejects(send(message), /Unexpected tool send/);
+          try { await first; } catch { throw new Error("Wrapped transport failure"); }
+          assert.fail("Invalid resource sent");
+        }
+        await send(message);
+      };
+    }
+    return connect.apply(this, args);
+  });
+  const proxy = await mappedProxy(f.config, {
+    tool: "labels.read", field: "label", resolve: () => "label-1", arguments: id => ({ id }),
+    checkResource() { if (++checks === 1) throw new Error("Unavailable"); },
+    text: () => "Ready",
+  });
+  const client = new Client({ name: "single-use", version: "1" });
+  try {
+    const [a, b] = InMemoryTransport.createLinkedPair();
+    await proxy.server.connect(a);
+    await client.connect(b);
+    const call = () => client.callTool({ name: "labels.read", arguments: { label: "ready" } });
+    assert.deepEqual((await call()).content, [{ type: "text", text: "EXECUTION_FAILED" }]);
+    assert.ok(duplicate);
+    await duplicate;
+    assert.equal(checks, 1);
+    assert.equal(f.events().filter(line => line.startsWith("call")).length, 0);
+    assert.equal((await call()).isError, false);
+    assert.equal(checks, 2);
+    assert.deepEqual(proxy.evidence(), ["blocked", "response"]);
+    assert.equal(f.events().filter(line => line.startsWith("call")).length, 1);
+  } finally { await client.close(); await proxy.close(); }
+});
+
+test("a root failure overrides concurrent cancellation, drains waiters and closes admission", async (t) => {
+  const f = fixture(t);
+  const controller = new AbortController();
+  let admitted = 0;
+  let ready!: () => void;
+  const queued = new Promise<void>(resolve => { ready = resolve; });
+  const invoke = AuthorizationGateway.prototype.invoke;
+  t.mock.method(AuthorizationGateway.prototype, "invoke", function (
+    this: AuthorizationGateway, run: string, input: unknown, signal?: AbortSignal,
+  ) {
+    if (++admitted === 3) ready();
+    return invoke.call(this, run, input, admitted === 1 ? controller.signal : signal);
+  });
+  const request = Client.prototype.request;
+  t.mock.method(Client.prototype, "request", async function (this: Client, ...args: Parameters<typeof request>) {
+    const message = args[0];
+    if (message.method === "tools/call" && message.params?.name === "lookup") {
+      await queued;
+      try { return await request.apply(this, args); } catch { throw new Error("Wrapped cancellation"); }
+    }
+    return request.apply(this, args);
+  });
+  let invalid = false;
+  const proxy = await mappedProxy(f.config, {
+    tool: "labels.read", field: "label", resolve: () => "label-1", arguments: id => ({ id }),
+    checkRoot() {
+      if (invalid) {
+        controller.abort();
+        throw new Error("Invalid root");
+      }
+    },
+    text: () => "Ready",
+  });
+  const client = new Client({ name: "root-failure", version: "1" });
+  try {
+    const [a, b] = InMemoryTransport.createLinkedPair();
+    await proxy.server.connect(a);
+    await client.connect(b);
+    invalid = true;
+    const call = () => client.callTool({ name: "labels.read", arguments: { label: "ready" } });
+    const results = await Promise.all([call(), call(), call()]);
+    assert.ok(controller.signal.aborted);
+    for (const result of results) assert.deepEqual(result.content, [{ type: "text", text: "EXECUTION_FAILED" }]);
+    invalid = false;
+    assert.deepEqual((await call()).content, [{ type: "text", text: "INTERNAL_ERROR" }]);
+    assert.deepEqual(proxy.evidence(), ["blocked"]);
+    assert.equal(f.events().filter(line => line.startsWith("call")).length, 0);
+    await exited(Number(f.events()[0]!.split(" ")[1]));
+    await Promise.all([proxy.close(), proxy.close()]);
+  } finally { await client.close(); await proxy.close(); }
 });

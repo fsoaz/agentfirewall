@@ -1,28 +1,26 @@
-# Engineering handoff
+# Engineering handoff — December 12, 2026
 
-## Verified state
-
-Local and GitHub `main` matched at `6248bcd` after [PR #13](https://github.com/fsoaz/agentfirewall/pull/13). The [post-merge run](test_evidence.md#post-merge-verification) passed all four jobs. Both Node 22.18.0 and 22.23.5 passed 49 tests with no skips. The full Linux integrations ran on 22.23.5.
-
-The v0.6 CLI merged in `980ec34`. The [original installation checks](test_evidence.md#v06-installed-cli) covered `c65f9dd`. The current package is private and installs from a [local tarball](../../README.md#install-the-filesystem-cli-on-linux). The earlier `v0.5.0` tag is local. No GitHub release or next milestone was listed at handoff.
-
-## Decisions to preserve
-
-- Keep [AuthorizationGateway.invoke](../../src/core.ts) as the only dispatch path. The host owns per-run grants. Require an exact tool and canonical resource match before adapter entry. Record authorization, execution and observed effects separately.
-- Keep policy validation offline and doctor limited to prerequisite checks and discovery. Serve loads policy once per process. Changes require restart. Recheck discovery before forwarding, invalidate mismatched sessions and never retry an uncertain send.
-- The [filesystem adapter](../../src/filesystem.ts) checks mapped locations at startup and rechecks granted reads. The operator controls the tree while the upstream opens paths separately. Wire counts measure MCP requests. The [dashboard](../PRODUCT.md#scripted-replay-demonstration) demonstrates synthetic replays only.
-
-## Unresolved findings
-
-GitHub listed no open issues or pull requests at handoff. The [proxy](../../src/proxy.ts) identifies itself as 0.4.0 while the [session](../../src/session.ts) and package use 0.6.0. Confirm whether independent versioning is intentional. No interoperability failure was demonstrated. Stale build output in tarballs and gaps between Node 26 declarations and the minimum runtime remain [risks to test](../TECHNICAL_DEBT.md#medium-priority-for-compatibility-and-packaging).
+**Strict root validation is implemented and locally verified.** The changes remain unstaged on `main` over `4441902`. The [hosted run](https://github.com/fsoaz/agentfirewall/actions/runs/48906175614) passed all four jobs for that commit only. The pending changes have no hosted CI or CodeQL result.
 
 ## Recommended next action
 
-**Decide how to handle symlinks in the configured root and its ancestors.** This is a proposal awaiting a policy decision. The [CLI](../../src/cli.ts) follows links when checking the directory. The mapping resolves the root before rejecting links below it. Existing tests cover linked descendants and leave the root and ancestor cases open.
+Review the complete working tree for an exact candidate. Start with `git status --short` and `git diff`. A tracked diff alone omits three untracked files. Preserve [src/root.ts](../../src/root.ts), [checks/filesystem/roots.ts](../../checks/filesystem/roots.ts) and the [technical baseline](../TECHNICAL_BASELINE.md). The first two are required by the build and filesystem checks respectively.
 
-1. Ask the maintainer whether deployments rely on linked roots or ancestors. Decide separately for each whether to permit resolution or reject at startup. Document the compatibility impact before changing behavior.
-2. Prepare [Linux integration prerequisites](../../README.md#verify-the-filesystem-integration-on-linux) with a Node 22.x host, a separate Node 24 executable in `NODE24_BIN`, both locked installs and disposable trees. Add cases for a real directory, linked root, linked ancestor and linked descendant.
-3. Verify doctor and serve startup against the agreed policy. For accepted trees, observe granted reads and zero denied forwards. For rejected trees, verify startup fails without tool calls. Preserve offline validation and the operator-controlled tree assumption.
-4. Run `npm test`, `npm run test:filesystem` and `npm run test:cli`. Record the revision, runtimes and observed counts and update the [architecture](../ARCHITECTURE.md#filesystem-cli-and-mcp-proxy) and installation guidance together.
+1. Obtain authorization before committing or pushing. Once a candidate is selected, run the [verification matrix](../standards/testing.md) against that revision, including the production-only tarball installation. Confirm hosted CI and CodeQL for the same revision.
+2. Use an unprivileged Linux account, a link-free temporary directory, locked installs, Node 22.x plus 22.18.0, a separate Node 24 executable in `NODE24_BIN`, filesystem server 2.4.1 and Chromium. The checks need subprocess and loopback access. Audits need registry access.
+3. Check [migration](../../README.md#migrating-an-existing-filesystem-policy) with external users. The [Codex CLI pilot](../ROADMAP.md#codex-cli-pilot) remains pending. Select a representative repository, feature and tests before evaluating the workflow.
 
-See the [roadmap](../ROADMAP.md) for release, operational and product decisions still open.
+## Completed work and decisions
+
+- [Policy](../../src/policy.ts), [CLI](../../src/cli.ts) and the root validator reject explicit `..` before normalization and require searchable, link-free directories at startup. Keep `validate` offline, `doctor` discovery-only and `serve` policy changes restart-based.
+- [Filesystem mapping](../../src/filesystem.ts) and [proxy](../../src/proxy.ts) recheck root identity and file eligibility synchronously after discovery at the single-use send boundary. A detected root failure overrides cancellation and permanently invalidates the run. An invalid mapped file alone is recoverable. Preserve eligible file replacements and valid ancestor changes that retain the root.
+- Keep [AuthorizationGateway.invoke](../../src/core.ts) as the sole dispatch path. Match the exact tool and canonical ID before request-time filesystem probes. Separate decisions, execution and observed effects. Never retry uncertain sends. The operator controls the hierarchy during reads because the upstream opens files separately.
+- Policy and proxy tests, Linux fixtures, the independent observer and the [installed CLI harness](../../checks/installed-cli.mjs) cover these changes. [Product rules](../PRODUCT.md), [architecture](../ARCHITECTURE.md) and migration guidance distinguish current behavior from the intended pilot.
+
+## Verification and remaining risks
+
+The [December 12 baseline](../TECHNICAL_BASELINE.md) recorded successful builds and 52/52 tests on both Node 22.23.4 and 22.18.0. Linux integration, installed CLI, browser, startup and retention checks passed on 22.23.4. Both audits reported zero vulnerabilities. The [observer](test_evidence.md#strict-root-validation) recorded two approved primary forwards and zero denied forwards. All 20 invalid-root starts launched zero configured executables. The input fingerprint matched immediately before these handoff edits, which change documentation only.
+
+No application failure was reproduced. After invalidation the downstream connection can still return `INTERNAL_ERROR`. A fresh process captures a new identity. Verify disabled automatic relaunch and operator review before manual restart. Separately verify host restrictions on direct access to protected context from the writable workspace.
+
+[Technical debt](../TECHNICAL_DEBT.md) includes permissive tarball inventory checks, Node 26 declarations with a Node 22 minimum, differing proxy and server versions, and bounded in-memory evidence. No standalone lint check is configured. See [open decisions](../ROADMAP.md#open-decisions) before expanding scope.

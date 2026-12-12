@@ -19,15 +19,37 @@ Grants and journals live in memory. Release removes the run from the registry im
 | [Proxy](../src/proxy.ts) | Manage the upstream child, compare discovery schemas, serialize forwarding and track attempts and responses. |
 | [Filesystem](../src/filesystem.ts) | Resolve logical IDs, check mapped locations and validate returned text against the [selected contract](../src/read-contract.json). |
 
-The installed CLI loads the operator’s policy once. Offline validation checks its structure, paths and grants. Both `doctor` and `serve` verify the configured executable, package identity, mapped files and live upstream descriptor. Diagnostics close the connection after discovery. Serving retains a run with its own grant and upstream stdio client.
+The installed CLI loads the operator’s policy once. Changes take effect on restart. Offline validation checks its structure, paths and grants. Both `doctor` and `serve` verify the configured executable, package identity, mapped files and live upstream descriptor. Diagnostics close the connection after discovery. Serving retains a run with its own grant and upstream stdio client.
 
-Before starting the upstream, `doctor` and `serve` check every mapped location, including those outside the grant. The proxy resolves the root with `realpathSync` and checks for symlinks beneath that resolved directory. Whether to reject links in the configured root itself is [undecided](ROADMAP.md#open-decisions).
+The [root validator](../src/root.ts) walks the absolute path from `/` with non-following metadata checks, requires searchable directories and verifies canonical path agreement. The CLI captures the root's device and inode as BigInts before running even the Node version check. Both AgentFirewall and the upstream use this absolute path. The original snapshot is checked again before mapped-file preflight (including ungranted locations), immediately before connecting and after successful discovery. A startup failure closes any initialized upstream.
 
-For each `files.read` request, the gateway checks the logical ID against the grant before request-time filesystem metadata checks. The session returns `RESOURCE_NOT_GRANTED` for both unknown and ungranted logical IDs. The authorized adapter verifies fresh discovery and rechecks the mapped location. If both checks pass and the call remains active, it sends one `read_text_file` request with the canonical path. It checks the text and structured result agree and returns bounded text. A failed or interrupted send can leave the upstream effect unknown. The proxy never retries it automatically.
+For each `files.read`, the gateway checks the logical ID before request-time filesystem inspection. Unknown and ungranted IDs both return `RESOURCE_NOT_GRANTED` with zero filesystem probes or protected forwards. An authorized adapter verifies fresh discovery. The transport consumes its single-use callback before invoking it. That callback synchronously validates the hierarchy, original root identity and mapped file, checking cancellation and deadlines on both sides of validation. There is no intervening await before the protected send. The proxy verifies the returned text and structured result agree and fit the byte limit.
+
+The invocation records validation failure locally so an SDK error or concurrent cancellation cannot mask a detected root failure. Root failure blocks the send, releases admission, drains waiting work and shuts down the upstream. Restoring the path does not revive the session. An invalid mapped file alone fails that execution and permits later calls. A failed or interrupted send can leave the upstream effect unknown and is never retried automatically.
+
+Invalidation ends authorization and closes the upstream. The CLI process and downstream MCP connection can remain open. The [root mutation checks](../checks/filesystem/roots.ts) observe `INTERNAL_ERROR` on a later request through that connection. Starting a new process captures a fresh root snapshot. No approved identity persists across restarts.
 
 A descriptor mismatch invalidates the session and requires reconnection. Matching schemas establish advertised compatibility only. The proxy records a response before validating its contents, so a response count alone cannot establish a successful read.
 
-The operator controls the policy, executables, and filesystem tree during reads. File replacement between calls is supported after fresh checks. The upstream opens the path in another process. The verification observer counts MCP requests and responses at that boundary.
+The operator controls the policy, executables and filesystem hierarchy throughout startup and reads. Untrusted processes must be unable to modify the tree during execution. The upstream executable and implementation are trusted. A regular mapped file can be replaced between calls. Replacing an ancestor with a valid directory is permitted when the original root identity and file restrictions hold.
+
+Device and inode comparisons detect replacements but identifiers can be reused. Validation is not atomic with process launch or the upstream's separate file open. This leaves time-of-check/time-of-use races and supplies no kernel-enforced isolation. Direct filesystem access is outside this gateway. The observer counts MCP requests and responses only.
+
+## Intended Codex CLI pilot
+
+This diagram describes the [pilot objective](PRODUCT.md#confirmed-pilot-objectives). Integration with Codex CLI remains unverified.
+
+```mermaid
+flowchart TD
+    Operator["Trusted operator"] --> Policy["Policy and grants"]
+    Policy --> Firewall["AgentFirewall"]
+    Codex["Codex CLI"] -->|"files.read by logical ID"| Firewall
+    Firewall -->|"Authorized read_text_file"| Upstream["Filesystem MCP server"]
+    Upstream --> Context["Protected context directory"]
+    Codex -->|"Host-controlled edits and tests"| Workspace["Development workspace"]
+```
+
+Separate directories organize the workflow. They provide no access isolation by themselves. The host must enforce any restrictions on direct access. The [isolation mechanism](ROADMAP.md#open-decisions) remains open. The pilot relies on the operator and host to prevent automatic relaunch and require review of a changed root before restart.
 
 ## Replay dashboard architecture
 

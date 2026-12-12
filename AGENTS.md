@@ -8,6 +8,8 @@ AgentFirewall authorizes MCP tool calls against host-owned, per-run grants befor
 
 Prioritize security and correctness, then reliability, maintainability, simplicity, and measured performance. Do not trade away an authorization guarantee for convenience.
 
+Before extending the authorization boundary, check the [product rules](docs/PRODUCT.md) and [threat model](docs/ARCHITECTURE.md). Distinguish pilot objectives from supported capabilities.
+
 ## Non-negotiable security invariants
 
 - Keep `AuthorizationGateway.invoke` as the sole gateway tool-dispatch entry point. Do not introduce alternative execution paths that bypass authorization.
@@ -23,7 +25,10 @@ Prioritize security and correctness, then reliability, maintainability, simplici
 
 - Expose only configured capabilities. Preserve startup and fresh pre-forward discovery checks; invalidate mismatched sessions and require reconnecting. Do not treat advertised descriptors as proof of upstream implementation integrity.
 - Never automatically retry an interrupted or uncertain upstream send. After a send attempt, transport failure can leave the upstream effect unknown. Preserve session and child-process cleanup on failures.
-- Preserve offline policy validation without launching configured programs. Doctor may perform trusted executable and discovery checks but must not invoke upstream tools. Serve loads operator-owned policy once; changes take effect on restart.
+- Keep `validate` offline. Read the policy file and reject explicit `..` root components before normalization. Do not inspect configured resources, roots, executables or packages, or launch configured programs. `doctor` may verify executables and discovery but must never invoke upstream tools. `serve` loads policy once per process.
+- Require searchable, link-free directories from `/` through the root before running the configured executable. Preserve the original root device and inode checks before mapped-file preflight, immediately before connection and after discovery. Allow a valid ancestor replacement when the original root identity is preserved.
+- Authorize logical IDs before any request-time filesystem probes. After fresh discovery, consume the single-use send callback before invoking it. Recheck root identity, hierarchy and mapped file synchronously at the send boundary, with cancellation checks on both sides.
+- A detected root failure permanently closes admission even during cancellation. Drain waiters and close the upstream. A mapped-file failure alone must leave the session usable. Neither failure may forward a protected request.
 - Preserve filesystem containment and fresh metadata checks. Reject symlinks, multiply linked files, non-regular files, and files exceeding 4,096 bytes; independently validate bounded returned UTF-8 text and agreement between text and structured results.
 - Do not claim race-free filesystem isolation: the operator controls the tree during reads, and the upstream opens paths in a separate process. MCP wire counts are not OS-level file-open evidence.
 - Preserve CLI exit codes, stdio protocol integrity, package entry points, and production-only installation behavior. Do not mix ordinary logging into MCP stdout.
@@ -82,7 +87,7 @@ For behavioral changes, run `npm test` and the checks relevant to the affected b
 | --- | --- |
 | Gateway or grants | Allowed execution; zero dispatch for denials and policy failures; isolation and release/concurrency regressions when affected |
 | MCP proxy or sessions | Allowed/denied forwarding, canonical mapping, discovery mismatch, interruption without retry, cleanup as applicable |
-| Filesystem or policy | Linux fixture, containment/link/type/size rejection, valid bounded reads, denied zero forwards, policy lifecycle as applicable |
+| Filesystem or policy | Unprivileged Linux fixture, root mutation and recovery, containment/link/type/size checks, valid bounded reads and policy lifecycle. Correlate denials with zero metadata probes and independently observed zero protected forwards. Count discovery separately. |
 | CLI, dependencies, build or packaging | Build and installed CLI check; verify consumer installation and package contents |
 | Dashboard, HTTP or report | Browser check, API/download parity, redaction and effect evidence; verify hosted entry-point compatibility when affected |
 

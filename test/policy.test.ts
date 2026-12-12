@@ -34,3 +34,13 @@ test("policy limits apply before runtime configuration is accepted", () => {
   assert.deepEqual(parse(grants(1024)).grant, ["public"]);
   assert.throws(() => parse(grants(1025)));
 });
+
+test("root traversal is rejected before normalization, independently of filesystem availability", () => {
+  for (const root of ["..", "../docs", "dir/../docs", "docs/..", "/tmp/../docs", "/../", ".//../a"]) {
+    assert.throws(() => parse({ ...policy, root }));
+  }
+  for (const [root, expected] of [["./dir//docs/", "/config/dir/docs"], ["/a/./b", "/a/b"],
+    ["..data", "/config/..data"], [".", "/config"], ["/", "/"]]) {
+    assert.equal(parse({ ...policy, root }).root, expected);
+  }
+});

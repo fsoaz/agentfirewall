@@ -1,3 +1,4 @@
+import { verifyRoots } from "./roots.ts";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import fs, { existsSync, linkSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
@@ -116,5 +117,6 @@ try {
     { content: [] }, { ...textResult("a"), isError: true }, { ...textResult("a"), content: [{ type: "image" }] }]) {
     assert.throws(() => readText(invalid));
   }
+  await verifyRoots(parent, observer, bin);
   console.log(`Linux, host ${process.version}, upstream Node ${version}, filesystem 2.4.1: two direct reads; two mediated forwards, both file-1; zero denied forwards.`);
 } finally { rmSync(parent, { recursive: true, force: true }); }
