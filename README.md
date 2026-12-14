@@ -6,7 +6,7 @@ Start with the CLI walkthrough below for a real filesystem read. Developers can 
 
 ## Install the filesystem CLI on Linux
 
-The CLI runs on Node 22.18 or later. The verified upstream uses Node 24.x. From the source checkout, run `npm ci` and `npm pack` to produce `agent-firewall-0.6.0.tgz`. In a separate consumer project, install the tarball with `npm install --omit=dev /absolute/path/to/agent-firewall-0.6.0.tgz`. Install the upstream separately using Node 24 and `npm install --save-exact @modelcontextprotocol/server-filesystem@2.4.1` in its own project. Keep its lockfile for subsequent installs.
+The CLI runs on Node 22.18 or later. The verified upstream uses Node 24.x. From the source checkout, run `npm ci` and `npm pack` to produce `agent-firewall-0.6.0.tgz`. In a separate consumer project, install the tarball with `npm install --omit=dev /absolute/path/to/agent-firewall-0.6.0.tgz`. Install the upstream separately using Node 24 and `npm install --save-exact @modelcontextprotocol/server-filesystem@2.4.3` in its own project. Keep its lockfile for subsequent installs. When upgrading from 2.4.1, update the CLI and upstream together. Update the policy's upstream entry if the install path changes.
 
 Create a trusted local `firewall.json` and a sibling `documents/` directory containing small regular files named `approved.txt` and `restricted.txt`. Replace the two absolute paths with your Node 24 executable and the installed upstream entry point.
 
@@ -158,9 +158,9 @@ NODE24_BIN="$NODE24_BIN" npm run test:filesystem
 NODE24_BIN="$NODE24_BIN" npm run test:cli
 ```
 
-The installed CLI check builds, packs and installs the CLI in a temporary consumer project with development dependencies omitted. It checks offline validation, discovery-only diagnostics and grant changes after restart. See the [local strict-root verification results](docs/execution/test_evidence.md#strict-root-validation).
+The installed CLI check builds, packs and installs the CLI in a temporary consumer project with development dependencies omitted. It checks offline validation, discovery-only diagnostics and grant changes after restart. See the [filesystem server 2.4.3 verification results](docs/execution/test_evidence.md#filesystem-server-243-compatibility).
 
-The filesystem check starts the locked filesystem server 2.4.1 with a temporary root, read-only mode, and confined roots. Both control files are readable directly. Through the proxy, only the granted logical file ID is readable. A separate stdio observer counts forwarded tool requests and correlates their responses without recording file contents.
+The filesystem check starts the locked filesystem server 2.4.3 with a temporary root, read-only mode, and confined roots. Both control files are readable directly. Through the proxy, only the granted logical file ID is readable. A separate stdio observer counts forwarded tool requests and correlates their responses without recording file contents.
 
 The grant identifies a location in a harness-controlled tree. A regular file replaced between calls remains eligible after fresh metadata checks. The fixture excludes symlinks, multiply linked files, non-regular files, and files larger than 4,096 bytes. Returned UTF-8 text is checked separately. The harness controls the tree during each call; the upstream opens the path in its own process. The evidence measures MCP messages, not OS file opens.
 

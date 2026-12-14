@@ -40,9 +40,9 @@ async function main() {
     dir = dirname(dir);
   }
   const pkg = JSON.parse(readFileSync(join(dir, "package.json"), "utf8"));
-  if (pkg.name !== "@modelcontextprotocol/server-filesystem" || pkg.version !== "2.4.1"
+  if (pkg.name !== "@modelcontextprotocol/server-filesystem" || pkg.version !== "2.4.3"
       || pkg.bin?.["mcp-server-filesystem"] !== "dist/index.js" || realpathSync(join(dir, "dist/index.js")) !== entry) {
-    throw new Error("Expected the installed filesystem server 2.4.1 executable");
+    throw new Error("Expected the installed filesystem server 2.4.3 executable");
   }
   const version = execFileSync(policy.node, ["--version"], { encoding: "utf8", timeout: 5000, env: {}, stdio: ["ignore", "pipe", "ignore"] });
   if (!/^v24\.\d+\.\d+\s*$/.test(version)) throw new Error("upstream.node must run Node 24.x");

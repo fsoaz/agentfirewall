@@ -144,24 +144,28 @@ require("node:module").syncBuiltinESMExports();
   const candidate = join(fake, "dist/index.js");
   writeFileSync(candidate, "");
   policy.upstream.entry = candidate;
+  const beforeIdentityChecks = events().length;
   for (const [name, version, executable] of [
-    ["wrong", "2.4.1", "dist/index.js"],
-    ["@modelcontextprotocol/server-filesystem", "0.0.0", "dist/index.js"],
-    ["@modelcontextprotocol/server-filesystem", "2.4.1", "wrong.js"],
+    ["wrong", "2.4.3", "dist/index.js"],
+    ["@modelcontextprotocol/server-filesystem", "2.4.1", "dist/index.js"],
+    ["@modelcontextprotocol/server-filesystem", "2.4.2", "dist/index.js"],
+    ["@modelcontextprotocol/server-filesystem", "2.4.3", "wrong.js"],
   ]) {
     writeFileSync(join(fake, "package.json"), JSON.stringify({ name, version, bin: { "mcp-server-filesystem": executable } }));
     save();
-    assert.equal(command("serve").status, 1);
+    for (const action of ["doctor", "serve"]) assert.equal(command(action).status, 1);
+    assert.equal(events().length, beforeIdentityChecks);
   }
   // A package claiming the right identity must still pass live discovery.
   writeFileSync(join(fake, "package.json"), JSON.stringify({ type: "module", name: "@modelcontextprotocol/server-filesystem",
-    version: "2.4.1", bin: { "mcp-server-filesystem": "dist/index.js" } }));
+    version: "2.4.3", bin: { "mcp-server-filesystem": "dist/index.js" } }));
   const synthetic = new URL("../examples/upstream.ts", import.meta.url).href;
   const sdk = import.meta.resolve("@modelcontextprotocol/server/stdio");
   writeFileSync(candidate, `import { serveStdio } from ${JSON.stringify(sdk)};
     import { labelServer } from ${JSON.stringify(synthetic)};
     serveStdio(() => labelServer());`);
   assert.equal(command("doctor").status, 1);
+  assert.equal(events().slice(beforeIdentityChecks).filter((event) => "discovery" in event).length, 1);
   assert.equal(calls().length, 0);
   policy.upstream.entry = entry;
   const wrongNode = join(base, "wrong-node");

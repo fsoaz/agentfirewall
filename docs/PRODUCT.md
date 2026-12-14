@@ -4,7 +4,7 @@ AgentFirewall helps developers limit an agent's access to approved resources. Th
 
 ## Current implementation
 
-The developer-facing alpha provides a locally installable CLI for one Linux filesystem integration. Operators validate a trusted JSON policy, check prerequisites with `doctor`, and expose `files.read` to an MCP host with `serve`. The grant applies to logical file IDs in an operator-controlled directory. The verified upstream is filesystem server 2.4.1 under Node 24.x.
+The developer-facing alpha provides a locally installable CLI for one Linux filesystem integration. Operators validate a trusted JSON policy, check prerequisites with `doctor`, and expose `files.read` to an MCP host with `serve`. The grant applies to logical file IDs in an operator-controlled directory. The verified upstream is filesystem server 2.4.3 under Node 24.x.
 
 The installed-package evaluation verified selective forwarding, policy lifetime and grant reversal after restart. External developer adoption and use in production remain unverified. [Installation guide](../README.md#install-the-filesystem-cli-on-linux) · [Measured results](execution/test_evidence.md#v06-installed-cli)
 

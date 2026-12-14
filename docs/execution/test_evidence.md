@@ -129,3 +129,14 @@ Local Linux verification on December 12, 2026 covered the uncommitted changes ba
 - Both npm audits reported zero vulnerabilities. CycloneDX inventories contained 21 host components and 12 fixture components. The checksum-verified Gitleaks 8.30.1 history scan reported no leaks across 42 commits.
 
 The measurements cover MCP messages in disposable operator-controlled trees. They cannot establish atomicity, OS file-open counts or compatibility with unexamined external installations. Hosted CI, CodeQL and verification of an exact release candidate remain open.
+
+## Filesystem server 2.4.3 compatibility
+
+A temporary Linux checkout based on `28d3ce6` installed the published filesystem server 2.4.3 from the fixture lockfile under Node 24.23.0. The lockfile kept the existing transitive versions. The upstream release includes a follow-up security fix for versions through 2.4.2. [Upstream release notes](https://github.com/modelcontextprotocol/servers/releases/tag/v2.8.0#security-fixes)
+
+- Locked host installations, type checks, all 52 Node tests and CLI builds passed on Node 22.23.4 and 22.18.0. The host and fixture manifests and lockfiles passed checksum verification after the Linux checks.
+- On Node 22.23.4, `npm run test:filesystem` passed with two successful direct reads and two approved primary forwards. Denials produced zero forwards. The bounded UTF-8 reads, root mutation cases and child cleanup passed.
+- Under UID 1000, `npm run test:cli` passed production-only installation from the tarball. Both `doctor` and `serve` rejected synthetic 2.4.1 and 2.4.2 package manifests before launching the configured executable. A synthetic package claiming version 2.4.3 reached discovery and was rejected before any tool call. The published 2.4.3 package passed diagnostics and served both granted primary reads. Policy restart and empty-grant checks passed.
+- Browser and retention checks passed. Both npm audits reported zero vulnerabilities. CycloneDX inventories contained 22 host components and 12 fixture components.
+
+These are local results from disposable fixtures. They count MCP forwards rather than OS file opens. Hosted CI has yet to run for this upgrade.

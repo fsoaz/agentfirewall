@@ -5,18 +5,21 @@ import fs, { existsSync, linkSync, mkdirSync, mkdtempSync, readFileSync, renameS
 import { syncBuiltinESMExports } from "node:module";
 import { mock } from "node:test";
 import { tmpdir } from "node:os";
-import { isAbsolute, join } from "node:path";
+import { dirname, isAbsolute, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { setTimeout as delay } from "node:timers/promises";
 import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 import { entry, filesystemProxy, readText } from "./mapping.ts";
+import fixture from "./package.json" with { type: "json" };
 
 const bin = process.env.NODE24_BIN;
 if (!bin || !isAbsolute(bin) || !existsSync(bin)) throw new Error("Set NODE24_BIN to an absolute Node 24 executable");
 const version = execFileSync(bin, ["--version"], { encoding: "utf8" }).trim();
 if (!version.startsWith("v24.")) throw new Error("NODE24_BIN must identify Node 24");
 if (!existsSync(entry)) throw new Error("Run npm ci --prefix checks/filesystem with Node 24");
+const installed = JSON.parse(readFileSync(join(dirname(entry), "../package.json"), "utf8"));
+assert.equal(installed.version, fixture.dependencies["@modelcontextprotocol/server-filesystem"]);
 if (process.platform !== "linux") throw new Error("This check requires Linux");
 const parent = mkdtempSync(join(tmpdir(), "af-files-"));
 const root = join(parent, "fixture");
@@ -118,5 +121,5 @@ try {
     assert.throws(() => readText(invalid));
   }
   await verifyRoots(parent, observer, bin);
-  console.log(`Linux, host ${process.version}, upstream Node ${version}, filesystem 2.4.1: two direct reads; two mediated forwards, both file-1; zero denied forwards.`);
+  console.log(`Linux, host ${process.version}, upstream Node ${version}, filesystem ${installed.version}: two direct reads; two mediated forwards, both file-1; zero denied forwards.`);
 } finally { rmSync(parent, { recursive: true, force: true }); }

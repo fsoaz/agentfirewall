@@ -42,6 +42,8 @@ Confirm both manifests and lockfiles stayed unchanged. Record the advisory count
 
 ## Linux package and filesystem verification
 
+Treat changes to the filesystem server pin as compatibility upgrades. Keep the exact package version check and run both Linux integration checks against the published candidate before updating the supported version.
+
 Set `NODE24_BIN` to an absolute Node 24 executable and install the separately locked upstream as described in the [filesystem walkthrough](../../README.md#verify-the-filesystem-integration-on-linux). Run `npm run test:filesystem` to compare direct and mediated reads. Run `npm run test:cli` to build, pack, install and exercise the production CLI from a temporary consumer project. These dedicated checks run separately from `npm test`.
 
 Run the Linux checks as an unprivileged user with a searchable, link-free temporary directory. They fail explicitly under UID 0 because that environment cannot establish ordinary directory search restrictions. [Root mutation checks](../../checks/filesystem/roots.ts) compare gateway outcomes, request-time metadata probes and independent discovery and protected-send counts. The installed CLI harness instruments configured executable launches and changes the root during startup. Require zero launches for initially invalid roots, zero protected sends for failed checks and confirmed child cleanup.
