@@ -4,12 +4,12 @@ Priorities below are engineering recommendations. The observations describe repo
 
 ## Pilot risks
 
-The repository contains no [Codex CLI pilot](ROADMAP.md#codex-cli-pilot) results. The proposed checks below address gaps in the existing evidence.
+[AF-2](execution/pilot/AF-2/closeout.md) verified direct-access restrictions and operator-reviewed recovery in one controlled Linux host configuration. The risks below apply when assessing a broader rollout.
 
 | Priority | Observed boundary | Risk and proposed verification |
 | --- | --- | --- |
-| High | The [CLI](../src/cli.ts) captures root identity on each startup. | An automatic relaunch could accept a replacement before operator review. Verify Codex CLI restart behavior, disable automatic relaunch and exercise manual recovery. |
-| High | The [gateway](ARCHITECTURE.md#intended-codex-cli-pilot) mediates only calls routed through it. | Other host tools could read protected context directly. Verify the chosen access restrictions independently of MCP denials. |
+| High | The [CLI](../src/cli.ts) captures root identity on each startup. | An automatic relaunch could accept a replacement before operator review. Recheck restart behavior and manual recovery for any new host configuration. |
+| High | The [gateway](ARCHITECTURE.md#intended-codex-cli-pilot) mediates only calls routed through it. | Other host tools could read protected context directly. Verify access restrictions for each new host configuration independently of MCP denials. |
 | Medium | The [root checks](../checks/filesystem/roots.ts) observe a downstream connection returning `INTERNAL_ERROR` after invalidation. | The host may retain an unusable tool. Check how operators recognize and recover from this state before changing process exit behavior. |
 | Medium | [Bounded histories](standards/api_rules.md#bounded-session-evidence) can evict entries and are lost at process exit. | A later review may lack the original decision. Establish evidence and retention needs before considering persistent storage. |
 

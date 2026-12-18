@@ -37,7 +37,7 @@ Device and inode comparisons detect replacements but identifiers can be reused. 
 
 ## Intended Codex CLI pilot
 
-This diagram describes the [pilot objective](PRODUCT.md#confirmed-pilot-objectives). Integration with Codex CLI remains unverified.
+This diagram describes the [pilot objective](PRODUCT.md#confirmed-pilot-objectives). AF-2 verified the workflow on one controlled Linux Codex CLI setup with synthetic resources. [Pilot closeout](execution/pilot/AF-2/closeout.md)
 
 ```mermaid
 flowchart TD
@@ -49,7 +49,7 @@ flowchart TD
     Codex -->|"Host-controlled edits and tests"| Workspace["Development workspace"]
 ```
 
-Separate directories organize the workflow. They provide no access isolation by themselves. The host must enforce any restrictions on direct access. The [isolation mechanism](ROADMAP.md#open-decisions) remains open. The pilot relies on the operator and host to prevent automatic relaunch and require review of a changed root before restart.
+Separate directories organize the workflow. The host must enforce restrictions on direct access. AF-2 verified a scoped Codex permission profile for the tested files and commands. The operator and host remain responsible for preventing automatic relaunch and reviewing a changed root before restart. Host controls for broader use remain an [open decision](ROADMAP.md#open-decisions).
 
 ## Replay dashboard architecture
 

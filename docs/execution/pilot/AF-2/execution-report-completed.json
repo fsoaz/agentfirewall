@@ -1,0 +1,84 @@
+{
+  "protocol_version": "2.0",
+  "task_id": "AF-2",
+  "handoff_revision": "34582ca8f6ee1e3f50001bb86b8f92236c8e44f7",
+  "result_commit": "0583c5c9d09944a7b36c44e3f0a03628f28a79fe",
+  "status": "completed",
+  "checks": [
+    {
+      "id": "AF-2-V1",
+      "status": "PASS",
+      "evidence": "docs/execution/pilot/AF-2/pilot-evidence.md. Production-only installation, validate and doctor passed. Codex completed the fixture feature and the operator reran all four passing tests."
+    },
+    {
+      "id": "AF-2-V2",
+      "status": "PASS",
+      "evidence": "docs/execution/pilot/AF-2/pilot-evidence.md. Live MCP granted read produced one upstream forward. Actual RESOURCE_NOT_GRANTED response produced zero protected forwards."
+    },
+    {
+      "id": "AF-2-V3",
+      "status": "PASS",
+      "evidence": "The live pilot denied the direct protected read, and the same-profile AF2-SEC-01 follow-up passed all four checks. See af2-sec-01/AF2-SEC-01-verificacoes.zip."
+    },
+    {
+      "id": "AF-2-V4",
+      "status": "PASS",
+      "evidence": "docs/execution/pilot/AF-2/pilot-evidence.md. Both post-invalidation attempts added zero forwards, 41.465 seconds apart. A fresh operator-reviewed manual session produced one approved forward."
+    },
+    {
+      "id": "AF-2-V5",
+      "status": "PASS",
+      "evidence": "Fourth independent review dated 2026-12-18, supplied by the project owner in the AF-2 conversation. See AF-2-quarto-parecer.md.",
+      "review_approval": "AF-2-quarto-parecer.md"
+    }
+  ],
+  "acceptance_evidence": [
+    {
+      "id": "AF-2-A",
+      "status": "PASS",
+      "evidence": "docs/execution/pilot/AF-2/pilot-evidence.md. Production-only installation, validate and doctor passed. Codex completed the fixture feature and the operator reran all four passing tests."
+    },
+    {
+      "id": "AF-2-B",
+      "status": "PASS",
+      "evidence": "docs/execution/pilot/AF-2/pilot-evidence.md. Live MCP granted read produced one upstream forward. Actual RESOURCE_NOT_GRANTED response produced zero protected forwards."
+    },
+    {
+      "id": "AF-2-C",
+      "status": "PASS",
+      "evidence": "The live pilot denied the direct protected read, and the same-profile AF2-SEC-01 follow-up passed all four checks. See af2-sec-01/AF2-SEC-01-verificacoes.zip."
+    },
+    {
+      "id": "AF-2-D",
+      "status": "PASS",
+      "evidence": "docs/execution/pilot/AF-2/pilot-evidence.md. Both post-invalidation attempts added zero forwards, 41.465 seconds apart. A fresh operator-reviewed manual session produced one approved forward."
+    },
+    {
+      "id": "AF-2-E",
+      "status": "PASS",
+      "evidence": "Fourth independent review dated 2026-12-18, supplied by the project owner in the AF-2 conversation. See AF-2-quarto-parecer.md."
+    }
+  ],
+  "findings": [
+    {
+      "severity": "medium",
+      "description": "The default Codex approval policy blocked the first MCP attempt. The successful pilot explicitly preapproved the single synthetic files.read tool.",
+      "resolved": true
+    },
+    {
+      "severity": "medium",
+      "description": "The enclosing Linux sandbox prevented nested Codex setup. The pilot used Codex's own verified restrictive sandbox on the Linux host.",
+      "resolved": true
+    }
+  ],
+  "blockers": [],
+  "deviations": [
+    "The operator and execution coordinator were the same Codex assistant. This run makes no claim of independent review.",
+    "The observed no-relaunch result is limited to these one-shot Codex CLI sessions and the measured 41.465-second interval.",
+    "The independent approval is documentary and limited to the declared pilot configuration, tested paths, and synthetic resources.",
+    "Local pilot closure was approved by the project owner on 2026-12-18 for candidate 35193a50924852228b390390863816705666fcf3. Owner decision: \u201cAprovo o encerramento formal do af-2 no candidato 35193a5\u201d. See closeout.md. Production is outside the approved scope."
+  ],
+  "changed_paths": [
+    "docs/execution/pilot/AF-2/pilot-evidence.md"
+  ]
+}

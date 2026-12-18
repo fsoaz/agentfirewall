@@ -1,12 +1,12 @@
 # Engineering handoff
 
-Strict root validation and session-scoped replacement detection were committed in `70a4da8`. The documentation task starts from `35193a5` on local `main`, which pins the Linux fixture to filesystem server 2.4.3. The exact release candidate and Codex CLI pilot are pending.
+The first controlled Linux Codex CLI pilot (AF-2) completed on `35193a5` with independent technical approval and owner closeout. The [acceptance record](pilot/AF-2/closeout.md) links the completed report and preserved audit evidence. The pilot used Codex CLI 0.179.0, filesystem server 2.4.3, and synthetic resources under a scoped host profile. Release candidate selection remains open.
 
 ## Recommended next action
 
-1. Select an exact release candidate. Confirm the [verification matrix](../standards/testing.md), production-only tarball installation, hosted CI, and CodeQL for that revision. Run any required check whose result is missing for the selected revision.
-2. Use an unprivileged Linux account, a link-free temporary directory, locked installs, Node 22.x plus 22.18.0, a separate Node 24 executable in `NODE24_BIN`, filesystem server 2.4.3 and Chromium. The checks need subprocess and loopback access. Audits need registry access.
-3. Check [migration](../../README.md#migrating-an-existing-filesystem-policy) with external users. Select a representative repository, feature, and tests for the [Codex CLI pilot](../ROADMAP.md#codex-cli-pilot). Use the Critical workflow to verify host controls before exposing protected context.
+1. Review the local documentation diff and preserve the AF-2 closeout and redacted audit archive in an authorized documentation change.
+2. If preparing a release, select an exact candidate and confirm the [verification matrix](../standards/testing.md), production-only tarball installation, hosted CI, and CodeQL for that revision. Rerun required checks with missing candidate-specific evidence.
+3. Before expanding beyond the controlled pilot, validate [migration](../../README.md#migrating-an-existing-filesystem-policy) and onboarding with an external developer. Review the intended host controls for direct access and operator-managed recovery.
 
 ## Completed work and decisions
 
@@ -21,7 +21,7 @@ The [December 12 baseline](../TECHNICAL_BASELINE.md) recorded 52 passing tests o
 
 [Hosted CI for `35193a5`](https://github.com/fsoaz/agentfirewall/actions/runs/49198005577) passed all four jobs. The full verification job passed `npm run test:filesystem` and `npm run test:cli` with the locked 2.4.3 fixture. The minimum runtime, secret scan, and CodeQL jobs also passed. Release candidate selection remains open.
 
-No application failure was reproduced. After invalidation the downstream connection can still return `INTERNAL_ERROR`. A fresh process captures a new identity. Verify disabled automatic relaunch and operator review before manual restart. Separately verify host restrictions on direct access to protected context from the writable workspace.
+The [AF-2 evidence](pilot/AF-2/closeout.md#acceptance-evidence) records the denied direct read, zero denied MCP forwards, and operator-reviewed recovery after root invalidation. The supplemental checks blocked direct upstream invocation and writes to the policy, protected directory, and operator evidence. After invalidation, the downstream connection can still return `INTERNAL_ERROR`. Other host configurations and production readiness remain unverified.
 
 [Technical debt](../TECHNICAL_DEBT.md) includes permissive tarball inventory checks, Node 26 declarations with a Node 22 minimum, differing proxy and server versions, and bounded in-memory evidence. No standalone lint check is configured. See [open decisions](../ROADMAP.md#open-decisions) before expanding scope.
 
@@ -44,4 +44,4 @@ No application failure was reproduced. After invalidation the downstream connect
 - **AF-1-A / AF-1-V1 — PASS.** The local `git rev-parse 'v1.0.0^{}'` result matches the published release target from `gh release view`. Reviewed the guidance against Engineering Squad’s orchestration and quality gates.
 - **AF-1-B / AF-1-V2 — PASS.** Git history confirms `70a4da8` is included in the base. The manifest and lockfile agree on 2.4.3. `gh run view 49198005577` confirms all four jobs passed at the recorded base, including the installed CLI check.
 - **AF-1-C / AF-1-V3 — PASS.** `git diff --check`, changed-path review, and local Markdown link and anchor checks passed. GitHub CLI resolved the project and the new release and CI references.
-- **Disposition.** Documentation checks passed. Application checks were outside this task’s documentation scope. Release candidate selection and the Codex CLI pilot remain open.
+- **Disposition.** Documentation checks passed. Application checks were outside this task’s documentation scope. Release candidate selection and the Codex CLI pilot were still open at AF-1 closeout.

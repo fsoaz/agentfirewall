@@ -54,9 +54,9 @@ Call `files.read` with `{"fileId":"public-document"}` for an allowed read. The p
 
 Keep the hierarchy under operator control during startup and reads. A granted read that detects an invalid hierarchy or changed root device or inode permanently invalidates the authorization run. Restoring the path cannot revive that run. Replacing a regular mapped file between calls is supported after fresh checks. The upstream opens files separately, so validation cannot prevent all races. See [secure Linux deployment](#secure-linux-deployment).
 
-### Planned Codex CLI pilot
+### Codex CLI pilot
 
-The [Linux pilot](docs/PRODUCT.md#confirmed-pilot-objectives) will use AgentFirewall to supply approved context for repository onboarding. Codex CLI will implement and test a feature in a separate workspace under host controls. Codex CLI compatibility and restart behavior remain unverified. The generic configuration above has not been validated for Codex CLI.
+The controlled Linux pilot used AgentFirewall to supply approved context to Codex CLI, which implemented and tested a feature in a separate workspace. Its acceptance covers the tested host profile, synthetic resources, and operator-reviewed restart. The example above uses generic MCP configuration. [Pilot closeout](docs/execution/pilot/AF-2/closeout.md)
 
 For the pilot, disable automatic relaunch and verify that it stays disabled. After a root identity failure, the operator must review the intended directory, ownership and policy before manually restarting and reconnecting. A new process captures a fresh root identity and cannot enforce this review itself.
 
