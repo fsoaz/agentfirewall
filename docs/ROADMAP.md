@@ -2,11 +2,11 @@
 
 ## Implemented
 
-The [milestone history](context/roadmap.md) covers the scripted dashboard, embeddable gateway, local MCP sessions, proxy, Linux filesystem integration and v0.6 CLI. The [product guide](PRODUCT.md) describes supported behavior. Strict root validation and session-scoped replacement detection are implemented with [local verification evidence](execution/test_evidence.md#strict-root-validation).
+The [milestone history](context/roadmap.md) covers the scripted dashboard, embeddable gateway, local MCP sessions, proxy, Linux filesystem integration and v0.6 CLI. The [product guide](PRODUCT.md) describes supported behavior. Strict root validation and session-scoped replacement detection were committed in `70a4da8`. The locked Linux fixture uses filesystem server 2.4.3. [Root validation evidence](execution/test_evidence.md#strict-root-validation) · [2.4.3 compatibility evidence](execution/test_evidence.md#filesystem-server-243-compatibility)
 
-The [December 12 technical baseline](TECHNICAL_BASELINE.md) records passing builds and 52/52 tests on both Node 22.18.0 and 22.23.4, plus Linux integration and installed CLI verification. [Hosted CI on `4441902`](https://github.com/fsoaz/agentfirewall/actions/runs/48906175614) passed before the local hardening changes.
+The [December 12 technical baseline](TECHNICAL_BASELINE.md) records local results for the hardening work on top of `4441902` with filesystem server 2.4.1. [Hosted CI on `35193a5`](https://github.com/fsoaz/agentfirewall/actions/runs/49198005577) passed all four jobs, including the Linux filesystem and installed CLI checks with the 2.4.3 fixture.
 
-**Next engineering action:** [Review the complete candidate inputs](execution/current_task.md#recommended-next-action), including the untracked validator, Linux regression harness and baseline report. Candidate verification is still pending.
+**Next engineering action:** Select an exact release candidate and [verify it](execution/current_task.md#recommended-next-action), including hosted CI and the installed tarball. The Codex CLI pilot remains pending.
 
 ## Codex CLI pilot
 

@@ -57,6 +57,14 @@ Preserve public API/report contracts, including reason codes, event references, 
 - Follow existing TypeScript/JavaScript conventions: two-space indentation, double quotes, semicolons, ESM, explicit `.ts` local TypeScript imports, camelCase functions/variables, PascalCase classes/types, strict TypeScript. Name Node tests `*.test.ts` and use behavior-based descriptions with `node:test` and `node:assert/strict`.
 - Preserve unrelated working-tree changes. Do not commit, push, merge, publish packages, or deploy unless authorized. Never bypass failing checks merely to obtain a passing result.
 
+## Engineering Squad workflow
+
+Use the separate private Engineering Squad checkout at [v1.0.0](https://github.com/fsoaz/engineering-squad/releases/tag/v1.0.0), pinned to `34661fc260c660f2c576df95f9426c0deb985d257aeca0f252043e2bc3240f95`. Verify the checkout against that commit and read its `AGENTS.md`, relevant Skills, and required references. Follow AgentFirewall’s security invariants and verification requirements in this file.
+
+- **Fast:** Use one compact record for routine, reversible work. Record the base and framework revisions, authority, allowed paths, acceptance criteria, checks, and closeout evidence. See the [adoption task](docs/execution/current_task.md#engineering-squad-adoption-af-1).
+- **Standard:** Use a pinned specification, protocol 2.0 handoff and execution report, and review the actual diff and evidence against the criteria. Keep these records in the engineering workflow and follow the project’s existing public API and report contracts.
+- **Critical:** Use the Standard records for work involving authorization, permissions, sensitive data, irreversible effects, or uncertain material risk. Obtain explicit human planning approval before execution, an independent security review of the delivery candidate, and human delivery approval.
+
 ## Development commands
 
 Use Node.js 22.18 or later for the host. Use the separate Node 24 executable and locked upstream fixture for Linux filesystem integration; follow the README setup.
