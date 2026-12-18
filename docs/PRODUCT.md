@@ -27,7 +27,7 @@ The first pilot targets Linux developers using Codex CLI for repository onboardi
 
 The pilot succeeds when Codex completes a representative feature and its tests, and independent observations confirm that granted reads reached the upstream while actual denied requests added zero protected forwards. A run with no denied requests cannot demonstrate that last condition.
 
-The operator must verify that automatic relaunch is disabled and review any changed root before manually restarting the service. [Host compatibility and recovery](ROADMAP.md#codex-cli-pilot) still need verification.
+The operator must verify that automatic relaunch is disabled and review any changed root before manually restarting the service. [AF-2](execution/pilot/AF-2/closeout.md) verified recovery and the tested host controls in one controlled Linux setup with synthetic resources. Compatibility across other configurations remains open.
 
 ## Product boundaries
 
