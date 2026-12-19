@@ -64,6 +64,9 @@ See [clean-install verification results](docs/execution/test_evidence.md#v06-ins
 ---
 
 ## Features and Scope Boundaries
+### Codex CLI pilot
+
+The controlled Linux pilot used AgentFirewall to supply approved context to Codex CLI, which implemented and tested a feature in a separate workspace. Its acceptance covers the tested host profile, synthetic resources, and operator-reviewed restart. The example above uses generic MCP configuration. [Pilot closeout](docs/execution/pilot/AF-2/closeout.md)
 
 ### Implemented
 
