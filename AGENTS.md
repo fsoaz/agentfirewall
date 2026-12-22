@@ -59,7 +59,9 @@ Preserve public API/report contracts, including reason codes, event references, 
 
 ## Engineering Squad workflow
 
-Use the separate private Engineering Squad checkout at [v1.0.0](https://github.com/fsoaz/engineering-squad/releases/tag/v1.0.0), pinned to `34661fc260c660f2c576df95f9426c0deb985d257aeca0f252043e2bc3240f95`. Verify the checkout against that commit and read its `AGENTS.md`, relevant Skills, and required references. Follow AgentFirewall’s security invariants and verification requirements in this file.
+Use the separate private Engineering Squad checkout at [v1.0.2](https://github.com/fsoaz/engineering-squad/releases/tag/v1.0.2), pinned to `1e321a422023baa00ba3239f1211d00b9a3f8b0a3c1383359cca7e3871fb5cd0`. Verify the checkout against that commit and read its `AGENTS.md`, relevant Skills, and required references. Follow the [installation guide](https://github.com/fsoaz/engineering-squad/blob/v1.0.2/docs/installation.md) when refreshing local Skill packages. Follow AgentFirewall’s security invariants and verification requirements in this file.
+
+Formal handoffs and execution reports continue to use protocol `2.0`. Use the paired validator from the pinned revision. It rejects duplicate JSON fields at any depth and accepts literal square brackets in specification paths, allowed paths, and reported paths. Validate archived pairs with their recorded framework revision. See the [handoff protocol](https://github.com/fsoaz/engineering-squad/blob/v1.0.2/protocols/engineering-handoff.md#validation).
 
 - **Fast:** Use one compact record for routine, reversible work. Record the base and framework revisions, authority, allowed paths, acceptance criteria, checks, and closeout evidence. See the [adoption task](docs/execution/current_task.md#engineering-squad-adoption-af-1).
 - **Standard:** Use a pinned specification, protocol 2.0 handoff and execution report, and review the actual diff and evidence against the criteria. Keep these records in the engineering workflow and follow the project’s existing public API and report contracts.
