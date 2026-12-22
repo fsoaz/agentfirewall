@@ -45,3 +45,23 @@ The [AF-2 evidence](pilot/AF-2/closeout.md#acceptance-evidence) records the deni
 - **AF-1-B / AF-1-V2 — PASS.** Git history confirms `70a4da8` is included in the base. The manifest and lockfile agree on 2.4.3. `gh run view 49198005577` confirms all four jobs passed at the recorded base, including the installed CLI check.
 - **AF-1-C / AF-1-V3 — PASS.** `git diff --check`, changed-path review, and local Markdown link and anchor checks passed. GitHub CLI resolved the project and the new release and CI references.
 - **Disposition.** Documentation checks passed. Application checks were outside this task’s documentation scope. Release candidate selection and the Codex CLI pilot were still open at AF-1 closeout.
+
+## Engineering Squad v1.0.2 update
+
+- **Objective and risk.** Refresh the active framework pin and document the protocol and validator changes. This is a reversible Fast documentation update.
+- **Authority and scope.** The owner requested a review and update of Engineering Squad information. Local edits are limited to `AGENTS.md` and `docs/execution/current_task.md`.
+- **Starting context.** AgentFirewall `fs/engineering-squad-adoption` at `6c7c0d51c907700a35e23be85f5d10ae86a93e79`. Review the adopted v1.0.0 revision and the v1.0.2 candidate at `1e321a422023baa00ba3239f1211d00b9a3f8b0a3c1383359cca7e3871fb5cd0`.
+
+| Criterion | Required check |
+| --- | --- |
+| ES-PIN. The active pin matches the latest stable private release. | Compare the GitHub release target and tag with the local tag and checkout. |
+| ES-GUIDANCE. The guidance reflects both patch releases, protocol 2.0, and the existing approval gates. | Compare the changed guidance with the pinned release notes, protocol, Skills, and quality gates. |
+| ES-SCOPE. The diff stays within the allowed documents and preserves historical evidence. | Review the diff, run `git diff --check`, and validate the new links. |
+
+### Closeout
+
+- **Candidate.** Working-tree documentation diff against the starting revision, limited to the two allowed files.
+- **ES-PIN — PASS.** `gh release list` identified v1.0.2 as the latest stable release. `gh release view` and the GitHub tag API returned the same commit as the local tag and checkout.
+- **ES-GUIDANCE — PASS.** The pinned release notes and protocol confirm literal square brackets and duplicate JSON field rejection on protocol 2.0. The orchestration and quality gates match v1.0.0. The planning, execution, and QA Skills were read from the pinned checkout and applied in the same session.
+- **ES-SCOPE — PASS.** `git diff --check` and the diff review confirmed the two allowed paths and preserved the AF-1 record verbatim. The new documentation links resolve to files and headings in the v1.0.2 Git tree.
+- **Disposition.** Local documentation review complete. Application and framework test suites were outside the scope of this documentation update.
