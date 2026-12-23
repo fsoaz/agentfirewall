@@ -1,9 +1,69 @@
 import assert from "node:assert/strict";
+import { once } from "node:events";
+import { PassThrough } from "node:stream";
 import { test } from "node:test";
 import { Client, InMemoryTransport, SUPPORTED_PROTOCOL_VERSIONS } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import { createSession } from "../examples/mcp-session.ts";
 import { createLabelGateway } from "../examples/label-tool.ts";
+import { AuthorizationGateway, defineTool } from "../src/core.ts";
+import { hasExactKeys } from "../src/contracts.ts";
+import { decodeFilesystemFrame, toolSession } from "../src/session.ts";
+import { BoundedStdioTransport } from "../src/stdio.ts";
+
+test("filesystem wire decoding preserves exact arguments and rejects ambiguous protocol frames", () => {
+  const decode = (text: string) => decodeFilesystemFrame(Buffer.from(text));
+  const request = { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "files.read", arguments: { fileId: "approved" } } };
+  assert.deepEqual(decode(JSON.stringify(request)), { message: request });
+  const extra = { ...request, params: { ...request.params, arguments: { fileId: "approved", unexpected: true } } };
+  assert.deepEqual(decode(JSON.stringify(extra)), { message: { ...request, params: { ...request.params, arguments: {} } } });
+  assert.deepEqual(decode('{"jsonrpc":"2.0","id":2,"method":"ping","params":{"note":"first","note":"second"}}'), {
+    reply: { jsonrpc: "2.0", id: 2, error: { code: -32600, message: "Invalid MCP request" } },
+  });
+  assert.throws(() => decode('{"jsonrpc":"2.0","id":2,"id":3,"method":"ping"}'), /Invalid MCP frame/);
+  assert.throws(() => decode('{"jsonrpc":"2.0","id":2.5,"method":"ping"}'), /Invalid MCP frame/);
+});
+
+test("rejected filesystem wire input causes zero adapter entries and leaves the session usable", { timeout: 5000 }, async () => {
+  const entries: string[] = [];
+  const gateway = new AuthorizationGateway([defineTool({
+    name: "files.read",
+    validate(args) {
+      return hasExactKeys(args, "fileId") && typeof args.fileId === "string" ? { selector: args.fileId, payload: null } : undefined;
+    },
+    resolve(id) { return id === "approved" ? "canonical" : undefined; },
+    execute(_run, id) { entries.push(id); return "fixture"; },
+  })]);
+  const input = new PassThrough();
+  const output = new PassThrough();
+  const session = toolSession(gateway, { "files.read": ["canonical"] }, "files.read", "fileId");
+  const transport = new BoundedStdioTransport(input, output, session.release, decodeFilesystemFrame);
+  const server = transport.observeDelivery(session.server);
+  const handle = serveStdio(() => server, { transport });
+  async function request(id: number, method: string, params: object) {
+    const response = once(output, "data", { signal: AbortSignal.timeout(4000) });
+    input.write(JSON.stringify({ jsonrpc: "2.0", id, method, params }) + "\n");
+    return JSON.parse((await response)[0].toString());
+  }
+  try {
+    assert.ok((await request(0, "initialize", { protocolVersion: "2025-11-25", clientInfo: { name: "test", version: "1" }, capabilities: {} })).result);
+    const call = (id: number, args: object) => request(id, "tools/call", { name: "files.read", arguments: args });
+    assert.deepEqual((await call(1, { fileId: "approved", extra: true })).result, {
+      isError: true, content: [{ type: "text", text: "INVALID_ARGUMENTS" }],
+    });
+    assert.deepEqual(entries, []);
+    assert.deepEqual((await call(2, { fileId: "approved" })).result, {
+      isError: false, content: [{ type: "text", text: "fixture" }],
+    });
+    assert.deepEqual(entries, ["canonical"]);
+  } finally {
+    await transport.close();
+    await handle.close();
+    input.destroy();
+    output.destroy();
+  }
+});
 
 test("stdio discovers the shared label tool and enforces the grant per call", { timeout: 15000 }, async () => {
   const transport = new StdioClientTransport({ command: process.execPath, args: ["examples/mcp-server.ts"] });

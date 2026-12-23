@@ -39,6 +39,7 @@
     "dist/read-contract.json",
     "dist/root.js",
     "dist/session.js",
+    "dist/stdio.js",
     "README.md",
     "LICENSE"
   ]

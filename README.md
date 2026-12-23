@@ -133,7 +133,7 @@ The demo covers two independent authorization decisions under replay. The marked
 | **Verified upstream** | `@modelcontextprotocol/server-filesystem` | `2.5.0` (separate lockfile under `checks/filesystem/`) |
 | **Policy parser** | `jsonc-parser` | `3.3.1` (configured with comments and trailing commas disallowed) |
 | **Web dashboard** | HTML, CSS, ES modules (`web/`) | Served via `node:http` (loopback listener + Vercel default export) |
-| **Testing & QA** | `node:test`, Playwright Chromium | Playwright `1.65.2`, `@types/node` `^26.6.11` |
+| **Testing & QA** | `node:test`, Playwright Chromium | Playwright `1.66.0`, `@types/node` `^26.6.12` |
 | **CI & supply chain** | GitHub Actions | `verify`, `minimum-runtime` (`22.18.0`), Gitleaks `8.30.1`, CodeQL, `npm audit`, CycloneDX SBOM |
 
 ---
@@ -266,7 +266,7 @@ The CLI runs on Node 22.18 or later. The verified upstream uses Node 24.x.
 | --- | --- |
 | `agentfirewall validate --config <file>` | Offline check of JSON structure, path rules, resource mappings, and grants. Launches no programs and probes no roots/files. |
 | `agentfirewall doctor --config <file>` | Checks root/hierarchy, upstream manifest (`2.5.0`), Node `24.x`, mapped files, and live discovery. Never invokes upstream tools. |
-| `agentfirewall serve --config <file>` | Performs startup checks, loads policy once, and serves `files.read` over stdio until stdin closes or `SIGINT`/`SIGTERM`. |
+| `agentfirewall serve --config <file>` | Performs startup checks, loads policy once, and serves `files.read` over stdio. Closes on input EOF, `SIGINT`/`SIGTERM`, or transport failure. |
 
 Exit codes: `0` for success, `1` for policy or runtime failure, and `2` for invalid command usage.
 
@@ -285,8 +285,9 @@ Enforced by [`src/policy.ts`](src/policy.ts), [`src/filesystem.ts`](src/filesyst
 | `root` | Absolute or relative to config file; explicit `..` components rejected offline; all components from `/` must be searchable, link-free directories |
 | `resources` | `<= 1,024` entries; logical IDs match `^[A-Za-z0-9_-]{1,128}$`; unique relative file paths without `\`, drive prefixes, `.`, or `..` |
 | `grants["files.read"]` | `<= 1,024` raw entries (duplicates count toward the limit and deduplicate to one grant); every ID must exist in `resources` |
-| File & returned text | Regular, singly linked (`nlink === 1`), symlink-free, `<= 4,096` UTF-8 bytes; text and `structuredContent.content` must match |
-| Session & proxy bounds | `17` outstanding MCP calls (`SESSION_BUSY`), `1` active upstream call + `16` waiters, `5 s` SDK / `10 s` wait & active budgets, `1 MiB` stdio buffers |
+| File & returned text | Regular, singly linked and symlink-free file up to `4,096` bytes. Returned text must be well-formed Unicode, fit in `4,096` UTF-8 bytes and agree with `structuredContent.content`. |
+| Downstream stdio | `1 MiB` aggregate framed input awaiting dispatch, `32` outstanding protocol requests, `32` pending output frames and `1 MiB` pending output. One write at a time with a `5 s` no-progress deadline. |
+| Tool handlers & proxy | `17` outstanding tool handlers (`SESSION_BUSY`), `1` active upstream operation and `16` waiters, `5 s` SDK and separate `10 s` wait and active budgets, `1 MiB` upstream stdio read buffer. |
 | In-memory evidence | `2,048` retained journal events, `1,024` retained proxy operations |
 
 ### Environment Variables

@@ -1,5 +1,59 @@
-import { Server, ProtocolError, ProtocolErrorCode } from "@modelcontextprotocol/server";
+import { Server, ProtocolError, ProtocolErrorCode, parseJSONRPCMessage } from "@modelcontextprotocol/server";
+import { visit } from "jsonc-parser";
 import type { AuthorizationGateway } from "./core.ts";
+import { hasExactKeys } from "./contracts.ts";
+import type { Frame } from "./stdio.ts";
+
+const utf8 = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
+
+function jsonObject(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+function invalidFrame(value: unknown, correlationSafe: boolean): Frame {
+  if (correlationSafe && jsonObject(value) && value.jsonrpc === "2.0" && typeof value.method === "string"
+      && (typeof value.id === "string" || typeof value.id === "number" && Number.isSafeInteger(value.id))) {
+    return { reply: { jsonrpc: "2.0", id: value.id, error: { code: ProtocolErrorCode.InvalidRequest, message: "Invalid MCP request" } } };
+  }
+  throw new Error("Invalid MCP frame");
+}
+
+export function decodeFilesystemFrame(frame: Buffer): Frame {
+  const source = utf8.decode(frame);
+  const value: unknown = JSON.parse(source);
+  const objects: Set<string>[] = [];
+  let depth = 0;
+  let duplicate = false;
+  let correlationSafe = true;
+  visit(source, {
+    onArrayBegin() { depth++; },
+    onArrayEnd() { depth--; },
+    onObjectBegin() { depth++; objects.push(new Set()); },
+    onObjectEnd() { depth--; objects.pop(); },
+    onObjectProperty(key) {
+      const keys = objects.at(-1)!;
+      if (keys.has(key)) {
+        duplicate = true;
+        if (depth === 1 && (key === "id" || key === "method" || key === "jsonrpc")) correlationSafe = false;
+      }
+      keys.add(key);
+    },
+    onError() { throw new Error("Invalid MCP frame"); },
+  }, { disallowComments: true, allowTrailingComma: false });
+  if (duplicate) return invalidFrame(value, correlationSafe);
+  if (jsonObject(value) && value.method === "tools/call" && jsonObject(value.params) && value.params.name === "files.read") {
+    const args = value.params.arguments;
+    if (!hasExactKeys(args, "fileId") || typeof args.fileId !== "string") {
+      // Preserve the gateway's stable denial while preventing normalization from accepting the wire shape.
+      value.params.arguments = {};
+    }
+  }
+  try {
+    return { message: parseJSONRPCMessage(value) };
+  } catch {
+    return invalidFrame(value, true);
+  }
+}
 
 function content(text: string, isError = false) {
   return { content: [{ type: "text" as const, text }], isError };
