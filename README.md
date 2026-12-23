@@ -10,7 +10,7 @@
 
 AgentFirewall separates untrusted tool proposals and arguments from trusted, host-owned grants. Every call routed through the gateway is validated, resolved against metadata only, and matched against an exact tool-and-canonical-resource grant before any adapter can execute. Denied calls produce zero adapter dispatches.
 
-The v0.6 CLI installs from a local npm tarball on Linux to mediate `files.read` in front of `@modelcontextprotocol/server-filesystem@2.4.3`. It is **not** a general-purpose sandbox, OS-level confinement layer, or prompt-injection detector—the host must separately restrict direct file and shell access.
+The v0.6 CLI installs from a local npm tarball on Linux to mediate `files.read` in front of `@modelcontextprotocol/server-filesystem@2.5.0`. It is **not** a general-purpose sandbox, OS-level confinement layer, or prompt-injection detector—the host must separately restrict direct file and shell access.
 
 ---
 
@@ -55,7 +55,7 @@ There are three ways to use or explore the repository:
 
 | Mode | Entry Point | Purpose | Data Source |
 | --- | --- | --- | --- |
-| **Installed Linux CLI** | `agentfirewall` (`dist/cli.js`) | Mediate `files.read` in front of `@modelcontextprotocol/server-filesystem@2.4.3` | Operator-controlled local files (`<= 4,096` bytes) |
+| **Installed Linux CLI** | `agentfirewall` (`dist/cli.js`) | Mediate `files.read` in front of `@modelcontextprotocol/server-filesystem@2.5.0` | Operator-controlled local files (`<= 4,096` bytes) |
 | **Embeddable Gateway & Examples** | `src/core.ts`, `examples/*.ts` | Embed `AuthorizationGateway` or run local MCP / synthetic proxy examples | Synthetic labels |
 | **Scripted Replay Dashboard** | `npm start` or [hosted demo](https://mcp-agentfirewall.vercel.app/) | Inspect allow/deny decisions, provenance markers, and adapter effects | Offline synthetic replays |
 
@@ -130,7 +130,7 @@ The demo covers two independent authorization decisions under replay. The marked
 | **Upstream runtime** | Node.js | `24.x` (separate Linux executable for the verified filesystem server) |
 | **Language & build** | TypeScript | `7.0.2` (strict ESM, `NodeNext`, `erasableSyntaxOnly`, `tsc -p tsconfig.build.json`) |
 | **MCP SDK** | `@modelcontextprotocol/client` / `server` | `2.5.0` |
-| **Verified upstream** | `@modelcontextprotocol/server-filesystem` | `2.4.3` (separate lockfile under `checks/filesystem/`) |
+| **Verified upstream** | `@modelcontextprotocol/server-filesystem` | `2.5.0` (separate lockfile under `checks/filesystem/`) |
 | **Policy parser** | `jsonc-parser` | `3.3.1` (configured with comments and trailing commas disallowed) |
 | **Web dashboard** | HTML, CSS, ES modules (`web/`) | Served via `node:http` (loopback listener + Vercel default export) |
 | **Testing & QA** | `node:test`, Playwright Chromium | Playwright `1.65.2`, `@types/node` `^26.6.11` |
@@ -150,7 +150,7 @@ flowchart LR
   Gateway -->|"Denied (0 probes, 0 sends)"| Denied["RESOURCE_NOT_GRANTED"]
   Gateway -->|"Granted"| Adapter["Filesystem Adapter (src/filesystem.ts)"]
   Adapter -->|"Root + file check & fresh discovery"| Proxy["MCP Proxy (src/proxy.ts)"]
-  Proxy -->|"read_text_file (canonical path)"| Upstream["server-filesystem 2.4.3 (Node 24)"]
+  Proxy -->|"read_text_file (canonical path)"| Upstream["server-filesystem 2.5.0 (Node 24)"]
   Upstream --> Root["Operator-Controlled Root"]
 ```
 
@@ -160,7 +160,7 @@ For each `files.read`, the gateway matches the logical ID against the run's gran
 
 | Module | Responsibility |
 | --- | --- |
-| [`src/cli.ts`](src/cli.ts) | `validate`, `doctor`, and `serve` entry point; bounds policy reads, verifies upstream package `2.4.3` and Node `24.x`, manages stdio lifecycle and shutdown. |
+| [`src/cli.ts`](src/cli.ts) | `validate`, `doctor`, and `serve` entry point; bounds policy reads, verifies upstream package `2.5.0` and Node `24.x`, manages stdio lifecycle and shutdown. |
 | [`src/policy.ts`](src/policy.ts) | Strict JSON policy parser (`jsonc-parser`), key/depth/prototype checks, path and resource limits, grant deduplication. |
 | [`src/root.ts`](src/root.ts) | Walks from `/` through the root requiring searchable, link-free directories and matching original `(dev, ino)` `BigInt` snapshots. |
 | [`src/filesystem.ts`](src/filesystem.ts) | Logical-ID mapping, containment/symlink/link-count/type/size checks, and bounded UTF-8 text + structured result validation against [`src/read-contract.json`](src/read-contract.json). |
@@ -182,7 +182,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the full threat model, repl
 | Workflow | Requirements |
 | --- | --- |
 | **Source, gateway, dashboard** | Node.js `>=22.18.0` and `npm` |
-| **Installed Linux filesystem CLI** | Linux, Node.js `>=22.18.0` for AgentFirewall, and a separate Node.js `24.x` executable for `@modelcontextprotocol/server-filesystem@2.4.3` |
+| **Installed Linux filesystem CLI** | Linux, Node.js `>=22.18.0` for AgentFirewall, and a separate Node.js `24.x` executable for `@modelcontextprotocol/server-filesystem@2.5.0` |
 | **Linux integration checks** | Unprivileged Linux user (`UID != 0`), searchable link-free temporary directory, `NODE24_BIN` set to an absolute Node 24 path |
 | **Browser checks** | Playwright Chromium (`npx playwright install chromium`) |
 
@@ -210,7 +210,7 @@ The CLI runs on Node 22.18 or later. The verified upstream uses Node 24.x.
 3. **Install the upstream separately using Node 24** in its own project:
 
    ```sh
-   npm install --save-exact @modelcontextprotocol/server-filesystem@2.4.3
+   npm install --save-exact @modelcontextprotocol/server-filesystem@2.5.0
    ```
 
    Keep its lockfile for subsequent installs. When upgrading from `2.4.1`, update the CLI and upstream together, and update the policy's `upstream.entry` if the install path changes.
@@ -265,7 +265,7 @@ The CLI runs on Node 22.18 or later. The verified upstream uses Node 24.x.
 | Command | Behavior |
 | --- | --- |
 | `agentfirewall validate --config <file>` | Offline check of JSON structure, path rules, resource mappings, and grants. Launches no programs and probes no roots/files. |
-| `agentfirewall doctor --config <file>` | Checks root/hierarchy, upstream manifest (`2.4.3`), Node `24.x`, mapped files, and live discovery. Never invokes upstream tools. |
+| `agentfirewall doctor --config <file>` | Checks root/hierarchy, upstream manifest (`2.5.0`), Node `24.x`, mapped files, and live discovery. Never invokes upstream tools. |
 | `agentfirewall serve --config <file>` | Performs startup checks, loads policy once, and serves `files.read` over stdio until stdin closes or `SIGINT`/`SIGTERM`. |
 
 Exit codes: `0` for success, `1` for policy or runtime failure, and `2` for invalid command usage.
@@ -281,7 +281,7 @@ Enforced by [`src/policy.ts`](src/policy.ts), [`src/filesystem.ts`](src/filesyst
 | Setting | Limit / Rule |
 | --- | --- |
 | Policy JSON size & syntax | `<= 256 KiB`, strict JSON (no comments, trailing commas, duplicate keys, or `__proto__`/`prototype`/`constructor`), max nesting depth `8` |
-| `upstream.node` / `upstream.entry` | Absolute paths without null bytes; runtime must be Node `24.x` and `@modelcontextprotocol/server-filesystem@2.4.3` |
+| `upstream.node` / `upstream.entry` | Absolute paths without null bytes; runtime must be Node `24.x` and `@modelcontextprotocol/server-filesystem@2.5.0` |
 | `root` | Absolute or relative to config file; explicit `..` components rejected offline; all components from `/` must be searchable, link-free directories |
 | `resources` | `<= 1,024` entries; logical IDs match `^[A-Za-z0-9_-]{1,128}$`; unique relative file paths without `\`, drive prefixes, `.`, or `..` |
 | `grants["files.read"]` | `<= 1,024` raw entries (duplicates count toward the limit and deduplicate to one grant); every ID must exist in `resources` |
@@ -385,7 +385,7 @@ curl -sS -X POST http://127.0.0.1:3000/api/replays \
 | `npm pack` | Run `prepack` build and create `agent-firewall-0.6.0.tgz` |
 | `node --expose-gc checks/retention.mjs` | Journal and proxy memory retention checks |
 | `npx playwright install chromium && npm run test:browser` | Dashboard replay flows, API/download parity, redaction, and mobile layout |
-| `NODE24_BIN=... npm run test:filesystem` | Linux integration against locked `@modelcontextprotocol/server-filesystem@2.4.3` |
+| `NODE24_BIN=... npm run test:filesystem` | Linux integration against locked `@modelcontextprotocol/server-filesystem@2.5.0` |
 | `NODE24_BIN=... npm run test:cli` | Build, pack, production-only install, and CLI lifecycle verification |
 | `npm audit --audit-level=high` | Dependency audit (mirrors CI gate; run with `--prefix checks/filesystem` for fixture) |
 
@@ -403,7 +403,7 @@ NODE24_BIN="$NODE24_BIN" npm run test:cli
 ```
 
 - **`test:cli`** builds, packs, and installs the CLI into a temporary consumer project with `--omit=dev`. It verifies offline validation (zero subprocess launches), discovery-only diagnostics, policy edits across restart, empty grants, and child cleanup.
-- **`test:filesystem`** starts the locked filesystem server `2.4.3` with a temporary root, read-only mode, and confined roots. Both control files are readable directly; through the proxy, only the granted logical file ID is readable. A separate stdio observer counts forwarded tool requests and correlates responses without recording file contents.
+- **`test:filesystem`** starts the locked filesystem server `2.5.0` with a temporary root, read-only mode, and confined roots. Both control files are readable directly; through the proxy, only the granted logical file ID is readable. A separate stdio observer counts forwarded tool requests and correlates responses without recording file contents.
 - **Measured boundary:** The grant identifies a location in a harness-controlled tree. Replacing a regular file between calls remains eligible after fresh metadata checks. The fixture excludes symlinks, multiply linked files, non-regular files, and files over `4,096` bytes; returned UTF-8 text is checked separately. Because the upstream opens the path in its own process, these checks measure MCP messages—not OS file opens.
 
 See the [filesystem server 2.4.3 verification results](docs/execution/test_evidence.md#filesystem-server-243-compatibility).
@@ -439,7 +439,7 @@ See the [filesystem server 2.4.3 verification results](docs/execution/test_evide
 │   ├── installed-cli.mjs     # Tarball pack, production-only install, CLI lifecycle
 │   ├── retention.mjs         # Journal and proxy memory retention checks
 │   ├── proxy/                # Synthetic proxy harness helpers
-│   └── filesystem/           # Separate lockfile for server-filesystem 2.4.3 & observer
+│   └── filesystem/           # Separate lockfile for server-filesystem 2.5.0 & observer
 ├── docs/                     # Product rules, architecture, API contracts, evidence
 │   ├── PRODUCT.md            # Supported behavior and confirmed authorization rules
 │   ├── ARCHITECTURE.md       # Threat model, diagrams, and report v1 spec
