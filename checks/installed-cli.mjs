@@ -18,6 +18,7 @@ const root = join(conf, "docs");
 const filename = join(conf, "policy.json");
 const log = join(base, "events");
 const shim = join(base, "instrumented-node");
+const dist = fileURLToPath(new URL("../dist/", import.meta.url));
 const fixture = fileURLToPath(new URL("./filesystem/", import.meta.url));
 const entry = join(fixture, "node_modules/@modelcontextprotocol/server-filesystem/dist/index.js");
 const policy = { version: 1, mapping: "filesystem.read.v1", root: "docs", upstream: { node: shim, entry },
@@ -29,9 +30,29 @@ try {
   mkdirSync(root, { recursive: true });
   mkdirSync(consumer);
   mkdirSync(cwd);
-  const packed = JSON.parse(execFileSync("npm", ["pack", "--ignore-scripts", "--json", "--pack-destination", base], { encoding: "utf8" }))[0];
-  assert.ok(packed.files.some(({ path }) => path === "dist/root.js"));
-  assert.ok(packed.files.every(({ path }) => /^(dist\/|README.md$|LICENSE$|package.json$)/.test(path)));
+  mkdirSync(dist, { recursive: true });
+  const leftover = mkdtempSync(join(dist, "inventory-check-"));
+  let packed;
+  try {
+    writeFileSync(join(leftover, "retired.js"), "// Synthetic leftover from an earlier build\n");
+    packed = JSON.parse(execFileSync("npm", ["pack", "--json", "--pack-destination", base], { encoding: "utf8" }))[0];
+    assert.deepEqual(packed.files.map(({ path }) => path).sort(), [
+      "LICENSE",
+      "README.md",
+      "dist/cli.js",
+      "dist/contracts.js",
+      "dist/core.js",
+      "dist/filesystem.js",
+      "dist/policy.js",
+      "dist/proxy.js",
+      "dist/read-contract.json",
+      "dist/root.js",
+      "dist/session.js",
+      "package.json",
+    ]);
+  } finally {
+    rmSync(leftover, { recursive: true, force: true });
+  }
   execFileSync("npm", ["install", "--omit=dev", "--no-audit", "--no-fund", join(base, packed.filename)], { cwd: consumer });
   const cli = join(consumer, "node_modules/.bin/agentfirewall");
   assert.equal(realpathSync(cli), join(consumer, "node_modules/agent-firewall/dist/cli.js"));

@@ -48,6 +48,8 @@ Set `NODE24_BIN` to an absolute Node 24 executable and install the separately lo
 
 Run the Linux checks as an unprivileged user with a searchable, link-free temporary directory. They fail explicitly under UID 0 because that environment cannot establish ordinary directory search restrictions. [Root mutation checks](../../checks/filesystem/roots.ts) compare gateway outcomes, request-time metadata probes and independent discovery and protected-send counts. The installed CLI harness instruments configured executable launches and changes the root during startup. Require zero launches for initially invalid roots, zero protected sends for failed checks and confirmed child cleanup.
 
+The installed check runs the normal `npm pack` lifecycle with a synthetic leftover in `dist/` and asserts the exact tarball inventory. Update the [package file list](../../package.json) and the [inventory assertion](../../checks/installed-cli.mjs) together when the CLI output changes.
+
 The installed check observes zero configured subprocess launches for invalid policies, discovery-only diagnostics, and two granted forwards in the primary allow–deny–allow session. Separate sessions cover policy edits and restarts. The measured quantities are protocol requests.
 
 For a launch smoke test, run `npm start` and follow the [demo walkthrough](../../README.md#walkthrough). Check that the dashboard and both [replay requests](api_rules.md#local-http) return HTTP 200 and each version 1 report passes all four invariants. Stop the server after the check. Record observed outcomes in [test evidence](../execution/test_evidence.md).

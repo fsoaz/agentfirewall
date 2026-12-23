@@ -26,7 +26,7 @@ The [December 11 checks](execution/test_evidence.md#december-11-2026-technical-b
 | Verified observation | Risk | Proposed action |
 | --- | --- | --- |
 | The [manifest](../package.json) supports Node 22.18+ with Node 26 type declarations. The [local and hosted checks](execution/test_evidence.md#hosted-ci-verification) passed on 22.18.0. | Newer declarations can admit unavailable APIs in paths the regression suite misses. Browser, filesystem and installed CLI checks run on current 22.x. | Review the type baseline when updating Node dependencies. |
-| The [build](../tsconfig.build.json) emits into `dist/`. The [package check](../checks/installed-cli.mjs) requires `dist/root.js` but permits additional files there. | An incremental local build could package obsolete output. | Compare a clean tarball inventory with a rebuild after an output is retired. Check expected files explicitly. |
+| The [CLI tarball](../package.json) explicitly lists compiled files, and the [installed check](../checks/installed-cli.mjs) asserts the full inventory with a synthetic leftover present. | A retired output can still ship from a previously built tree if its entry remains on the package list. | Update the package list and installed check together when emitted files change. Verify the result from a clean checkout. |
 
 ## Low priority for version metadata
 

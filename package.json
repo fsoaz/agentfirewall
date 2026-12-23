@@ -14,7 +14,7 @@
     "test:filesystem": "node checks/filesystem/verify.ts",
     "build": "tsc -p tsconfig.build.json",
     "prepack": "npm run build",
-    "test:cli": "npm run build && node checks/installed-cli.mjs"
+    "test:cli": "node checks/installed-cli.mjs"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
@@ -30,7 +30,15 @@
     "agentfirewall": "dist/cli.js"
   },
   "files": [
-    "dist",
+    "dist/cli.js",
+    "dist/contracts.js",
+    "dist/core.js",
+    "dist/filesystem.js",
+    "dist/policy.js",
+    "dist/proxy.js",
+    "dist/read-contract.json",
+    "dist/root.js",
+    "dist/session.js",
     "README.md",
     "LICENSE"
   ]
