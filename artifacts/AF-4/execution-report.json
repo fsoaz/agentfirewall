@@ -1,0 +1,63 @@
+{
+  "protocol_version": "2.0",
+  "task_id": "AF-4",
+  "handoff_revision": "e77ef65aabbce18317acd0df8987cf5f4927d6e3",
+  "result_commit": "c9628f2ee38ef53d4b066e937740398b412c5c73",
+  "status": "blocked",
+  "checks": [
+    { "id": "C1", "status": "PASS", "evidence": "npm run test:filesystem, fixture.log. Valid decoded Unicode at the byte limit succeeds, malformed and oversized results produce one observed authorized send and response each, and a fresh session recovers without retry." },
+    { "id": "B1", "status": "PASS", "evidence": "npm test and npm run test:cli, current.log and locked-cli.log. Controlled stdio checks verify literal byte, request, frame and timeout limits. The packaged CLI closes and reaps its upstream after the input budget is breached." },
+    { "id": "B2", "status": "PASS", "evidence": "AF_CLI_RELEASE_BUNDLE set for npm run test:cli, locked-cli.log. MCP 2025-11-25, one advertised tool, allow-deny-allow, two canonical upstream forwards and child cleanup." },
+    { "id": "A1", "status": "PASS", "evidence": "npm test and npm run test:cli, current.log and locked-cli.log. Controlled integration sees zero denied adapter entries. The installed observer sees zero probes and forwards on rejected calls and exact forwarding for approved calls." },
+    { "id": "A2", "status": "PASS", "evidence": "npm test and npm run test:filesystem, current.log and fixture.log. Release, cancellation, root mutation, isolation and uncertain-send no-retry regressions passed." },
+    { "id": "MATRIX", "status": "PASS", "evidence": "locked-cli.log, fixture.log and hosted-excerpts.log. The advertised configuration is the Linux x86-64 installed CLI with MCP SDK 2.5.0 in legacy 2025-11-25 mode and filesystem server 2.5.0. Local and hosted Node versions are recorded in release_verification.md." },
+    { "id": "PACKAGE", "status": "PASS", "evidence": "Two clean npm pack runs were byte identical at SHA-256 598240b7382f7d21be7d4d37684685bcc9a6222536d05bc3ddb3ddbad0cd68ff. Two npm ci --omit=dev --ignore-scripts runs produced equal normalized 17-package inventories. The packaged CLI passed with the same tarball and lock." },
+    { "id": "AUDIT", "status": "PASS", "evidence": "npm audit --audit-level=high for source and fixture, and npm audit --omit=dev --audit-level=high for the frozen consumer. All returned 0. Source and consumer had no advisories. The fixture had one low advisory. Audit results and CycloneDX inventories are archived." },
+    { "id": "REGRESSION", "status": "PASS", "evidence": "npm test on Node 22.23.4, current.log. All 62 tests passed with none skipped. Retention also passed, retention.log." },
+    { "id": "MINIMUM", "status": "PASS", "evidence": "npm ci, npm test and npm run build on Node 22.18.0, minimum.log. All 62 tests passed and the CLI built." },
+    { "id": "BROWSER", "status": "PASS", "evidence": "npm run test:browser passed locally with pinned Chromium and in hosted run 51240212740. The retained hosted excerpt confirms both replays, report downloads and mobile layout." },
+    { "id": "HOSTED", "status": "PASS", "evidence": "Draft PR #30 run 51240212740 passed verify, minimum-runtime, secrets and CodeQL. The analyzed merge tree equals the candidate tree. CodeQL returned zero results and the Vercel preview check passed." },
+    { "id": "ONBOARDING", "status": "NOT_RUN", "evidence": "The owner confirmed that no independent external Linux tester is available. onboarding-rehearsal.log records the maintainer rehearsal, which cannot satisfy this gate." },
+    { "id": "SECURITY_REVIEW", "status": "PASS", "evidence": "An independent reviewer uninvolved in implementation matched the exact Git object c9628f2ee38ef53d4b066e937740398b412c5c73 and tarball SHA-256, verified scoped changes and candidate evidence, and found no remaining high or critical security issue in the reviewed scope." },
+    { "id": "RELEASE_REVIEW", "status": "FAIL", "evidence": "A fresh independent reviewer verified the exact draft PR, CI, analysis tree, artifact and bounded Linux scope. Disposition is engineering go for controlled onboarding and no-go for beta release while the outside tester and delivery approval are missing." },
+    { "id": "OWNER_DELIVERY", "status": "NOT_RUN", "evidence": "The owner authorized the local commits, draft PR and automatic preview. Separate candidate delivery approval has not been given." }
+  ],
+  "acceptance_evidence": [
+    { "id": "AF-4-A", "status": "PASS", "evidence": "A1 and A2 passed. Rejected request shapes produced no observed adapter entry, protected filesystem probes or forwards in their respective checks. Exact approved canonical reads succeeded." },
+    { "id": "AF-4-B", "status": "PASS", "evidence": "B1 and B2 passed. Transport bounded admission and writes. Live installed shutdown reaped the child and sent no protected call. Existing no-retry behavior passed regression verification." },
+    { "id": "AF-4-C", "status": "PASS", "evidence": "C1 passed on the installed scope's locked upstream. Well-formed decoded text and agreement are enforced under the existing 4,096-byte limit." },
+    { "id": "AF-4-D", "status": "PASS", "evidence": "MATRIX passed for the advertised Linux SDK legacy path. Modern negotiation and other client configurations remain unverified." },
+    { "id": "AF-4-E", "status": "PASS", "evidence": "PACKAGE and AUDIT passed for the reproduced candidate tarball, frozen production consumer and separately locked upstream. Audit and inventory evidence is archived." },
+    { "id": "AF-4-F", "status": "NOT_RUN", "evidence": "Independent external developer onboarding is blocked by tester availability. The maintainer rehearsal is complete." },
+    { "id": "AF-4-G", "status": "NOT_RUN", "evidence": "Hosted verification and independent reviews completed. Their final release disposition remains no-go and owner delivery approval has not occurred." }
+  ],
+  "findings": [
+    { "severity": "medium", "description": "Installed argument normalization could erase information before validation at the original wire boundary. AF-4-A added strict checks before normalization; A1 and A2 passed.", "resolved": true },
+    { "severity": "medium", "description": "The baseline downstream transport lacked whole-transport admission and output budgets. AF-4-B added and verified those limits; B1 and B2 passed.", "resolved": true },
+    { "severity": "medium", "description": "The baseline read validator did not establish well-formed decoded Unicode. AF-4-C added that constraint and passed C1.", "resolved": true },
+    { "severity": "low", "description": "The fixture dependency audit reports GHSA-fchq-xxfc-3c5m for Hono's AWS Lambda adapter. The verified fixture runs over local stdio. Track this advisory under AF-4-H.", "resolved": false }
+  ],
+  "blockers": [
+    "No outside Linux developer has completed independent onboarding on the exact candidate artifact.",
+    "Separate human delivery approval is outstanding."
+  ],
+  "deviations": [],
+  "changed_paths": [
+    "README.md",
+    "checks/filesystem/verify.ts",
+    "checks/installed-cli.mjs",
+    "docs/ARCHITECTURE.md",
+    "docs/execution/beta_assessment.md",
+    "docs/execution/beta_handoff.json",
+    "docs/execution/beta_release_notes.md",
+    "docs/standards/api_rules.md",
+    "docs/standards/testing.md",
+    "package.json",
+    "src/cli.ts",
+    "src/filesystem.ts",
+    "src/session.ts",
+    "src/stdio.ts",
+    "test/mcp.test.ts",
+    "test/stdio.test.ts"
+  ]
+}
