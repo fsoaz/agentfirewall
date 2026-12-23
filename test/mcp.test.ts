@@ -47,7 +47,12 @@ test("rejected filesystem wire input causes zero adapter entries and leaves the 
     return JSON.parse((await response)[0].toString());
   }
   try {
+    assert.deepEqual((await request(10, "ping", {})).result, {});
+    assert.equal((await request(11, "tools/list", {})).error.code, -32600);
+    assert.equal((await request(12, "server/discover", {})).error.code, -32601);
+    assert.equal((await request(13, "initialize", { protocolVersion: "2025-06-18", clientInfo: { name: "test", version: "1" }, capabilities: {} })).error.code, -32602);
     assert.ok((await request(0, "initialize", { protocolVersion: "2025-11-25", clientInfo: { name: "test", version: "1" }, capabilities: {} })).result);
+    assert.deepEqual((await request(14, "tools/list", {})).result.tools.map(({ name }: { name: string }) => name), ["files.read"]);
     const call = (id: number, args: object) => request(id, "tools/call", { name: "files.read", arguments: args });
     assert.deepEqual((await call(1, { fileId: "approved", extra: true })).result, {
       isError: true, content: [{ type: "text", text: "INVALID_ARGUMENTS" }],

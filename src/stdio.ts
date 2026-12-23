@@ -1,8 +1,9 @@
 import {
-  isJSONRPCRequest, isJSONRPCResponse, serializeMessage,
+  isJSONRPCNotification, isJSONRPCRequest, isJSONRPCResponse, isJSONRPCResultResponse,
+  PROTOCOL_VERSION_META_KEY, ProtocolErrorCode, serializeMessage,
 } from "@modelcontextprotocol/server";
 import type {
-  JSONRPCErrorResponse, JSONRPCMessage, JSONRPCRequest, RequestId, Server, Transport,
+  JSONRPCErrorResponse, JSONRPCMessage, JSONRPCNotification, JSONRPCRequest, RequestId, Server, Transport,
 } from "@modelcontextprotocol/server";
 import type { Readable, Writable } from "node:stream";
 
@@ -10,6 +11,7 @@ const byteLimit = 1024 * 1024;
 const requestLimit = 32;
 const outputFrameLimit = 32;
 const outputTimeout = 5000;
+const legacyRevision = "2025-11-25";
 
 export type Frame = { message: JSONRPCMessage } | { reply: JSONRPCErrorResponse & { id: RequestId } };
 
@@ -44,6 +46,8 @@ export class BoundedStdioTransport implements Transport {
   #started = false;
   #closed = false;
   #failed = false;
+  #initializing?: Request;
+  #initialized = false;
 
   constructor(input: Readable, output: Writable, shutdown: (failed: boolean) => void | Promise<void>, decode: (frame: Buffer) => Frame) {
     this.#input = input;
@@ -57,7 +61,7 @@ export class BoundedStdioTransport implements Transport {
   observeDelivery(server: Server) {
     // A cancelled handler emits no result. Keep its request accounted for
     // until the SDK's signal is aborted and the handler has settled.
-    for (const method of ["initialize", "server/discover", "ping", "tools/list", "tools/call"]) {
+    for (const method of ["initialize", "ping", "tools/list", "tools/call"]) {
       server.use(method, async (message, context, next) => {
         const request = this.#requests.get(message.id);
         if (!request) return next(message, context);
@@ -83,8 +87,11 @@ export class BoundedStdioTransport implements Transport {
       const deliver = channel.onmessage;
       channel.onmessage = (message, extra) => {
         if (this.#closed) return;
-        deliver?.(message, extra);
-        if (!isJSONRPCRequest(message)) this.#releaseInput(message);
+        try {
+          deliver?.(message, extra);
+        } finally {
+          if (!isJSONRPCRequest(message)) this.#releaseInput(message);
+        }
       };
     };
     return server;
@@ -144,24 +151,64 @@ export class BoundedStdioTransport implements Transport {
     // data and never retain a view into the mutable framing buffer.
     const frame = this.#decode(bytes);
     if ("reply" in frame) {
-      if (!this.#admit(frame.reply.id)) return;
-      void this.send(frame.reply).catch(() => {});
+      this.#reply(frame.reply);
       return;
     }
     const { message } = frame;
-    if (isJSONRPCRequest(message) && !this.#admit(message.id, message)) return;
+    // The local server originates no peer requests. Only a successfully
+    // initialized legacy session can receive notifications from its peer.
+    if (isJSONRPCNotification(message)) {
+      if (!this.#initialized || this.#claimsModernProtocol(message)) return;
+    } else if (isJSONRPCRequest(message)) {
+      const error = this.#protocolError(message);
+      if (error) {
+        this.#reply({ jsonrpc: "2.0", id: message.id, error });
+        return;
+      }
+      const request = this.#admit(message.id, message);
+      if (!request) return;
+      if (message.method === "initialize") this.#initializing = request;
+    } else return;
+    if (!this.onmessage) throw new Error("MCP transport unavailable");
     this.#pendingInput.set(message, length);
     this.#pendingInputBytes += length;
-    this.onmessage?.(message);
+    this.onmessage(message);
+  }
+
+  #claimsModernProtocol(message: JSONRPCRequest | JSONRPCNotification) {
+    const meta = message.params?._meta;
+    return meta !== null && typeof meta === "object" && Object.hasOwn(meta, PROTOCOL_VERSION_META_KEY);
+  }
+
+  #protocolError(message: JSONRPCRequest) {
+    if (message.method === "server/discover") {
+      return { code: ProtocolErrorCode.MethodNotFound, message: "Method not found" };
+    }
+    if (this.#claimsModernProtocol(message) ||
+        message.method === "initialize" && message.params?.protocolVersion !== legacyRevision) {
+      return { code: ProtocolErrorCode.InvalidParams, message: "Unsupported MCP protocol revision" };
+    }
+    if (message.method === "initialize") {
+      if (this.#initializing || this.#initialized) {
+        return { code: ProtocolErrorCode.InvalidRequest, message: "MCP initialization already started" };
+      }
+    } else if (!this.#initialized && message.method !== "ping") {
+      return { code: ProtocolErrorCode.InvalidRequest, message: "MCP initialization required" };
+    }
+  }
+
+  #reply(reply: JSONRPCErrorResponse & { id: RequestId }) {
+    if (this.#admit(reply.id)) void this.send(reply).catch(() => {});
   }
 
   #admit(id: RequestId, source?: JSONRPCRequest) {
     if (this.#requests.size === requestLimit || this.#requests.has(id)) {
       this.#fail();
-      return false;
+      return undefined;
     }
-    this.#requests.set(id, { writing: false, source });
-    return true;
+    const request = { writing: false, source };
+    this.#requests.set(id, request);
+    return request;
   }
 
   #releaseInput(message: JSONRPCMessage) {
@@ -174,6 +221,7 @@ export class BoundedStdioTransport implements Transport {
 
   #finishRequest(id: RequestId, request: Request) {
     if (this.#requests.get(id) !== request) return;
+    if (this.#initializing === request) this.#initializing = undefined;
     request.detachAbort?.();
     if (request.source) this.#releaseInput(request.source);
     this.#requests.delete(id);
@@ -190,6 +238,10 @@ export class BoundedStdioTransport implements Transport {
     const id = isJSONRPCResponse(message) ? message.id : undefined;
     const request = id === undefined ? undefined : this.#requests.get(id);
     if (request) {
+      if (this.#initializing === request) {
+        this.#initialized = isJSONRPCResultResponse(message) && message.result.protocolVersion === legacyRevision;
+        this.#initializing = undefined;
+      }
       request.writing = true;
       request.detachAbort?.();
       request.detachAbort = undefined;
@@ -260,6 +312,8 @@ export class BoundedStdioTransport implements Transport {
     this.#inputLength = 0;
     this.#pendingInput.clear();
     this.#pendingInputBytes = 0;
+    this.#initializing = undefined;
+    this.#initialized = false;
     for (const request of this.#requests.values()) request.detachAbort?.();
     this.#requests.clear();
     clearTimeout(this.#outputTimer);

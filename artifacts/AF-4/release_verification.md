@@ -2,7 +2,15 @@
 
 **Disposition.** Verified engineering candidate for independent Linux onboarding. The release decision is **no-go** while outside onboarding and separate owner delivery approval remain open. No beta release was published and no production deployment was performed.
 
-The candidate is `c9628f2ee38ef53d4b066e937740398b412c5c73` on `fs/agentfirewall-beta`. Its tree is `971db2be14e49b5b54955a671ecd2d310662f6a2`. The package retains its existing `0.6.0` metadata. The verification bundle contains the exact CLI tarball, a frozen production consumer lock, a separately locked filesystem upstream and the onboarding guide. SHA-256 of the CLI tarball is `598240b7382f7d21be7d4d37684685bcc9a6222536d05bc3ddb3ddbad0cd68ff`. Verify the ZIPs with the adjacent `SHA256SUMS`. [Draft PR #30](https://github.com/fsoaz/agentfirewall/pull/30)
+The recorded candidate is `c9628f2ee38ef53d4b066e937740398b412c5c73`. Its tree is `971db2be14e49b5b54955a671ecd2d310662f6a2`. The package identifies as `0.6.0`. Its CLI tarball SHA-256 is `598240b7382f7d21be7d4d37684685bcc9a6222536d05bc3ddb3ddbad0cd68ff`. Verify the ZIPs with the adjacent `SHA256SUMS`. [Draft PR #30](https://github.com/fsoaz/agentfirewall/pull/30) · [Follow-up transport correction](../../docs/execution/beta_transport_correction.md)
+
+## Public artifact availability
+
+The AF-4 verification ZIP was committed to the public AgentFirewall repository in authorized evidence commit `35fab3e`, associated with draft PR #30. It is publicly downloadable through GitHub regardless of the pull request's draft status.
+
+The owner confirmed that the ZIP may remain available as verification evidence. It remains an unreleased verification candidate. Formal beta delivery, release endorsement and production-readiness claims require separate approval and evidence. Independent external onboarding and explicit owner approval for formal beta delivery remain outstanding.
+
+A later removal from the branch tip cannot establish withdrawal of copies that were already accessible.
 
 ## Changes
 

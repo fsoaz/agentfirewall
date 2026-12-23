@@ -7,6 +7,9 @@ import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import { BoundedStdioTransport } from "../src/stdio.ts";
 
 const oneMiB = 1024 * 1024;
+const initialize = (id: number) => ({ jsonrpc: "2.0", id, method: "initialize", params: {
+  protocolVersion: "2025-11-25", clientInfo: { name: "test", version: "1" }, capabilities: {},
+} } as const);
 const ping = (id: number) => ({ jsonrpc: "2.0", id, method: "ping" } as const);
 const response = (id: number) => ({ jsonrpc: "2.0", id, result: {} } as const);
 const notification = (text: string) => ({ jsonrpc: "2.0", method: "notifications/message", params: { text } } as const);
@@ -32,17 +35,27 @@ function controlledTransport() {
   transport.onerror = (error) => errors.push(error.message);
   transport.onmessage = (message) => requests.push(message);
   const read = (message: JSONRPCMessage) => input.write(serializeMessage(message));
-  return { input, output, transport, requests, writes, shutdowns, errors, read };
+  async function initializeLegacy() {
+    read(initialize(0));
+    assert.deepEqual(requests.splice(0), [initialize(0)]);
+    const sent = transport.send({ ...response(0), result: { protocolVersion: "2025-11-25" } });
+    writes.shift()!.finish();
+    await sent;
+  }
+  return { input, output, transport, requests, writes, shutdowns, errors, read, initializeLegacy };
 }
 
 test("stdio frames split UTF-8 input and counts queued frames in the input byte budget", async () => {
   const f = controlledTransport();
   await f.transport.start();
+  await f.initializeLegacy();
   const twoFrames = Buffer.from(serializeMessage(notification("🦊")) + serializeMessage(ping(1)));
   const split = twoFrames.indexOf(Buffer.from("🦊")) + 1;
   f.input.write(twoFrames.subarray(0, split));
   assert.deepEqual(f.requests, []);
   f.input.write(twoFrames.subarray(split));
+  assert.deepEqual(f.requests, [notification("🦊"), ping(1)]);
+  f.read(response(8));
   assert.deepEqual(f.requests, [notification("🦊"), ping(1)]);
   const overhead = Buffer.byteLength(serializeMessage(notification("")));
   f.read(notification("a".repeat(oneMiB - overhead - twoFrames.length)));
@@ -57,6 +70,7 @@ test("stdio frames split UTF-8 input and counts queued frames in the input byte 
 test("request slots stay reserved until their output write completes", async () => {
   const f = controlledTransport();
   await f.transport.start();
+  await f.initializeLegacy();
   for (let id = 0; id < 32; id++) f.read(ping(id));
   assert.equal(f.requests.length, 32);
   const first = f.transport.send(response(0));
@@ -71,6 +85,21 @@ test("request slots stay reserved until their output write completes", async () 
   await f.transport.close();
   assert.equal(f.requests.length, 33);
   assert.deepEqual(f.shutdowns, [true]);
+});
+
+test("stdio discards messages without a consumer and permits subsequent legacy initialization", async () => {
+  const f = controlledTransport();
+  await f.transport.start();
+  f.read(notification("before initialization"));
+  f.read(response(23));
+  assert.deepEqual(f.requests, []);
+  assert.deepEqual(f.writes, []);
+  await f.initializeLegacy();
+  f.read(response(24));
+  f.read(ping(25));
+  assert.deepEqual(f.requests, [ping(25)]);
+  await f.transport.close();
+  assert.deepEqual(f.shutdowns, [false]);
 });
 
 test("stdio output preserves order with one write under backpressure", async () => {
@@ -182,9 +211,7 @@ test("SDK channel delivery preserves cancellation and allows a later request", {
   });
   const handle = serveStdio(() => server, { transport });
   try {
-    input.write(serializeMessage({ jsonrpc: "2.0", id: 0, method: "initialize", params: {
-      protocolVersion: "2025-11-25", clientInfo: { name: "test", version: "1" }, capabilities: {},
-    } }));
+    input.write(serializeMessage(initialize(0)));
     await initialized;
     await new Promise<void>((resolve) => setImmediate(resolve));
     for (let id = 1; id <= 32; id++) input.write(serializeMessage(ping(id)));

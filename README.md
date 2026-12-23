@@ -258,7 +258,7 @@ The CLI runs on Node 22.18 or later. The verified upstream uses Node 24.x.
    }
    ```
 
-   Call `files.read` with `{"fileId":"public-document"}` for an allowed read. Requesting `private-document` (or an unknown ID) returns `RESOURCE_NOT_GRANTED`. Restart the server to apply policy edits.
+   Use a host that initializes the stdio session with legacy MCP revision `2025-11-25`. Call `files.read` with `{"fileId":"public-document"}` for an allowed read. Requesting `private-document` (or an unknown ID) returns `RESOURCE_NOT_GRANTED`. Restart the server to apply policy edits.
 
 ### CLI Subcommands and Exit Codes
 
