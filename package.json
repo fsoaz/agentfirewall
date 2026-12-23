@@ -17,7 +17,7 @@
     "test:cli": "npm run build && node checks/installed-cli.mjs"
   },
   "devDependencies": {
-    "@types/node": "^26.6.11",
+    "@types/node": "^26.6.12",
     "playwright": "1.66.0",
     "typescript": "7.0.2"
   },
