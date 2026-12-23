@@ -1,0 +1,38 @@
+{
+  "protocol_version": "2.0",
+  "task_id": "AF-5",
+  "framework_revision": "1e321a422023baa00ba3239f1211d00b9a3f8b0a3c1383359cca7e3871fb5cd0",
+  "repository": "fsoaz/agentfirewall",
+  "base_commit": "36f418d7e2b7de66e093a058f5db9d787e14be41",
+  "specification": {
+    "path": "docs/execution/beta_transport_correction.md",
+    "revision": "36f418d7e2b7de66e093a058f5db9d787e14be41"
+  },
+  "objective": "Correct downstream accounting and enforce the verified Linux CLI MCP revision after review of draft PR 30. Record public availability of the AF-4 verification artifact.",
+  "risk": "critical",
+  "allowed_paths": [
+    "src/stdio.ts",
+    "src/cli.ts",
+    "test/stdio.test.ts",
+    "test/mcp.test.ts",
+    "checks/installed-cli.mjs",
+    "README.md",
+    "docs/ARCHITECTURE.md",
+    "docs/standards/api_rules.md",
+    "docs/execution/beta_transport_handoff.json",
+    "artifacts/AF-4/release_verification.md"
+  ],
+  "acceptance_criteria": [
+    { "id": "AF-5-A", "description": "Every downstream frame has a terminal input-accounting disposition and the existing limits and teardown behavior hold." },
+    { "id": "AF-5-B", "description": "The installed CLI admits protected calls only on the verified legacy MCP wire path and observes zero probes or protected forwards from rejected protocol requests." },
+    { "id": "AF-5-C", "description": "Regression and independent review confirm continued authorization, isolation and installed CLI contracts." },
+    { "id": "AF-5-D", "description": "The correction and hosted evidence are revision-bound, the original AF-4 ZIP remains intact with its public availability documented, and release gates remain explicit." }
+  ],
+  "required_checks": ["ACCOUNTING", "PROTOCOL", "REGRESSION", "MINIMUM", "LINUX", "PACKAGE", "REVIEW", "DISTRIBUTION", "HOSTED", "ONBOARDING", "DELIVERY"],
+  "assumptions": [
+    "The operator controls the configured filesystem, trusted upstream and recovery decision.",
+    "The only advertised installed protocol mode is legacy MCP 2025-11-25.",
+    "The owner authorized retaining the existing public verification ZIP and updating the draft PR. Future package distribution uses controlled access, and beta delivery requires separate approval."
+  ],
+  "planning_approval": "approved"
+}

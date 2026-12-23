@@ -2,10 +2,12 @@
 import { execFileSync } from "node:child_process";
 import { openSync, closeSync, readSync, readFileSync, realpathSync, existsSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
-import { serveStdio, StdioServerTransport } from "@modelcontextprotocol/server/stdio";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import { validateRoot } from "./root.ts";
 import { filesystemProxy } from "./filesystem.ts";
 import { maxPolicyBytes, parsePolicy } from "./policy.ts";
+import { decodeFilesystemFrame } from "./session.ts";
+import { BoundedStdioTransport } from "./stdio.ts";
 
 async function main() {
   const [command, flag, filename, ...extra] = process.argv.slice(2);
@@ -52,23 +54,35 @@ async function main() {
     await session.close();
     console.log("Runtime, filesystem mappings, and upstream descriptor verified");
   } else {
-    const handle = serveStdio(() => session.server, {
-      transport: new StdioServerTransport(process.stdin, process.stdout, { maxBufferSize: 1024 * 1024 }),
-      onerror: () => console.error("MCP transport error"),
-    });
+    const transport = new BoundedStdioTransport(process.stdin, process.stdout, async (failed) => {
+      if (failed) process.exitCode = 1;
+      try {
+        await session.close();
+      } catch {
+        console.error("Shutdown failed");
+        process.exitCode = 1;
+      } finally {
+        process.off("SIGTERM", shutdown);
+        process.off("SIGINT", shutdown);
+      }
+    }, decodeFilesystemFrame);
     function shutdown() {
-      void Promise.all([session.close(), handle.close()]).catch(() => {
+      void transport.close().catch(() => {
         console.error("Shutdown failed");
         process.exitCode = 1;
       });
     }
-    process.stdin.once("end", shutdown);
-    process.once("SIGTERM", shutdown);
-    process.once("SIGINT", shutdown);
+    process.on("SIGTERM", shutdown);
+    process.on("SIGINT", shutdown);
+    const server = transport.observeDelivery(session.server);
+    serveStdio(() => server, { transport, onerror: () => console.error("MCP transport error") });
   }
   return 0;
 }
-try { process.exitCode = await main(); }
+try {
+  const status = await main();
+  if (status !== 0 || process.exitCode === undefined) process.exitCode = status;
+}
 catch {
   console.error("AgentFirewall startup failed");
   process.exitCode = 1;

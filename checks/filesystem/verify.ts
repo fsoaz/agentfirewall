@@ -96,7 +96,8 @@ try {
     assert.deepEqual(measured.filter((event) => "response" in event).map((event) => event.response), calls.map((event) => event.call));
     assert.ok(!measured.some((event) => event.unexpectedResource));
 
-    for (const text of ["", "é".repeat(2048)]) {
+    const boundedText = ["", "é".repeat(2048), "\u{1F642}".repeat(1024)];
+    for (const text of boundedText) {
       writeFileSync(join(root, "new"), text);
       renameSync(join(root, "new"), approved);
       await success(text);
@@ -107,7 +108,7 @@ try {
     assert.equal((await call("file-1")).isError, true);
     rmSync(approved);
     assert.equal((await call("file-1")).isError, true);
-    assert.equal(events().filter((event) => "call" in event).length, 4);
+    assert.equal(events().filter((event) => "call" in event).length, calls.length + boundedText.length);
   } finally { await client.close(); await proxy.close(); }
   const pid = events()[0].pid;
   let exited = false;
@@ -116,10 +117,57 @@ try {
     if (!exited) await delay(50);
   }
   assert.ok(exited);
-  for (const invalid of [textResult("x".repeat(4097)), { ...textResult("a"), structuredContent: { content: "b" } },
+  assert.equal(readText(textResult("\uFFFD")), "\uFFFD");
+  for (const invalid of [textResult("x".repeat(4097)), textResult(String.fromCharCode(0xD800)),
+    textResult(String.fromCharCode(0xDC00)), { ...textResult("a"), structuredContent: { content: "b" } },
     { content: [] }, { ...textResult("a"), isError: true }, { ...textResult("a"), content: [{ type: "image" }] }]) {
     assert.throws(() => readText(invalid));
   }
+  await verifyDecodedResults(bin);
   await verifyRoots(parent, observer, bin);
   console.log(`Linux, host ${process.version}, upstream Node ${version}, filesystem ${installed.version}: two direct reads; two mediated forwards, both file-1; zero denied forwards.`);
 } finally { rmSync(parent, { recursive: true, force: true }); }
+
+async function verifyDecodedResults(node: string) {
+  const fixtureText = "recovery fixture";
+  writeFileSync(approved, fixtureText);
+  for (const [scenario, replacement] of [["ill-formed", String.fromCharCode(0xD800)],
+    ["oversized", "\u{1F642}".repeat(1024) + "x"], ["reconnected", undefined]] as const) {
+    const observed = join(parent, scenario + "-results");
+    const proxy = await filesystemProxy(root, { public: "approved" }, ["public"], process.execPath,
+      [observer, observed, node, entry, root]);
+    const client = new Client({ name: "result-verification", version: "1" });
+    const request = Client.prototype.request;
+    const injected = replacement === undefined ? undefined : mock.method(Client.prototype, "request",
+      async function (this: Client, ...args: Parameters<typeof request>) {
+        // Substitute only the decoded result, after the observer sees the real response.
+        const result = await request.apply(this, args);
+        const message = args[0];
+        return message.method === "tools/call" && message.params?.name === "read_text_file" ? textResult(replacement) : result;
+      });
+    try {
+      const [serverSide, clientSide] = InMemoryTransport.createLinkedPair();
+      await proxy.server.connect(serverSide);
+      await client.connect(clientSide);
+      const call = () => client.callTool({ name: "files.read", arguments: { fileId: "public" } });
+      const result = await call();
+      assert.equal(result.isError, injected !== undefined, scenario);
+      assert.deepEqual(result.content, [{ type: "text", text: injected ? "EXECUTION_FAILED" : fixtureText }], scenario);
+      if (injected) {
+        const closed = await call();
+        assert.equal(closed.isError, true, scenario);
+        assert.deepEqual(closed.content, [{ type: "text", text: "INTERNAL_ERROR" }], scenario);
+      }
+    } finally {
+      injected?.mock.restore();
+      await client.close();
+      await proxy.close();
+    }
+    const measured = readFileSync(observed, "utf8").trim().split("\n").map((line) => JSON.parse(line));
+    const sent = measured.filter((event) => "call" in event);
+    assert.deepEqual(sent.map((event) => event.file), ["file-1"], scenario);
+    assert.deepEqual(measured.filter((event) => "response" in event).map((event) => event.response),
+      sent.map((event) => event.call), scenario);
+  }
+  console.log("Decoded results: invalid Unicode and oversized text rejected, one observed send apiece, fresh-session recovery passed.");
+}

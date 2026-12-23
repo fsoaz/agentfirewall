@@ -1,0 +1,124 @@
+{
+  "protocol_version": "2.0",
+  "task_id": "AF-5",
+  "handoff_revision": "b20bf6434f3629bfff10f2ca6979aab52cbe10e0",
+  "result_commit": "d4ca34b0b1444bbae2ed7509c5da5ed6297618f1",
+  "status": "blocked",
+  "checks": [
+    {
+      "id": "ACCOUNTING",
+      "status": "PASS",
+      "evidence": "npm test and the locked installed CLI check passed. Controlled tests verify that discarded input consumes no pending byte budget, request accounting survives cancellation until handler settlement, and shutdown closes admission. Independent review verified notification accounting releases in the SDK exception path."
+    },
+    {
+      "id": "PROTOCOL",
+      "status": "PASS",
+      "evidence": "AF_CLI_RELEASE_BUNDLE set for npm run test:cli. The installed Linux process accepts ordinary opening pings, rejects premature and unsupported requests, then negotiates legacy 2025-11-25. Observed zero rejected protocol or argument probes or protected forwards and two canonical approved forwards."
+    },
+    {
+      "id": "REGRESSION",
+      "status": "PASS",
+      "evidence": "npm test on Node 22.23.4 passed 63 tests with zero failures or skips. Journal and proxy retention passed. The source and frozen consumer audits reported zero advisories."
+    },
+    {
+      "id": "MINIMUM",
+      "status": "PASS",
+      "evidence": "Clean npm ci, npm test and npm run build on Node 22.18.0 passed with 63 tests."
+    },
+    {
+      "id": "LINUX",
+      "status": "PASS",
+      "evidence": "npm run test:filesystem and npm run test:cli passed under unprivileged Linux with Node 24.23.0 and filesystem server 2.5.0. The observer saw two approved forwards to the canonical file and zero denied forwards. The installed process reaped its upstream after transport shutdown."
+    },
+    {
+      "id": "PACKAGE",
+      "status": "PASS",
+      "evidence": "Two independent clean builds produced byte-identical CLI tarballs with SHA-256 d9e376aa4bd3b6612109c3983337d60cfa129bc3b92565d1c6e6117c18cdbbc3. The exact tarball and relative consumer lock were verified through the packaged CLI harness. This is corrective verification under the existing 0.6.0 metadata."
+    },
+    {
+      "id": "REVIEW",
+      "status": "PASS",
+      "evidence": "Independent security review confirmed exact Git candidate d4ca34b0b1444bbae2ed7509c5da5ed6297618f1 and patch SHA-256 2f1dceb17491ac868a78de575a1f8086eeccbc766397f0b6ee860d0920d84b70. All nine paths are allowed and protected authorization and upstream behavior remain intact."
+    },
+    {
+      "id": "DISTRIBUTION",
+      "status": "PASS",
+      "evidence": "The owner explicitly confirmed the historical AF-4 ZIP may remain public as verification evidence. Both original archives and the checksum index are unchanged. An unauthenticated download at the corrected GitHub revision matches the expected original bytes. Formal delivery remains a separate decision."
+    },
+    {
+      "id": "HOSTED",
+      "status": "PASS",
+      "evidence": "Exact-candidate GitHub Actions run 51330984454 passed verify, minimum-runtime, secrets, and CodeQL. CodeQL reported zero findings on PR merge tree 2b31b4c703200082d6116dbba13fbb0a8c454b8e, identical to the candidate tree. Browser checks and the automatic preview passed."
+    },
+    {
+      "id": "ONBOARDING",
+      "status": "NOT_RUN",
+      "evidence": "No outside developer has independently onboarded on a frozen formal beta candidate."
+    },
+    {
+      "id": "DELIVERY",
+      "status": "NOT_RUN",
+      "evidence": "Authority covers the Critical corrective plan and draft PR update. Separate owner approval for formal beta delivery remains outstanding."
+    }
+  ],
+  "acceptance_evidence": [
+    {
+      "id": "AF-5-A",
+      "status": "PASS",
+      "evidence": "ACCOUNTING passed. Messages discarded at the boundary are never charged. Admitted frames retire through delivery, reply, cancellation, or shutdown."
+    },
+    {
+      "id": "AF-5-B",
+      "status": "PASS",
+      "evidence": "PROTOCOL passed in regression and the installed Linux consumer. The transport only negotiates the verified legacy version and sends no protected operations for rejected requests."
+    },
+    {
+      "id": "AF-5-C",
+      "status": "PASS",
+      "evidence": "REGRESSION, MINIMUM, LINUX, and REVIEW all passed. Independent review matched the exact result commit with the reviewed diff and scoped release invariants."
+    },
+    {
+      "id": "AF-5-D",
+      "status": "PASS",
+      "evidence": "PACKAGE, DISTRIBUTION, and HOSTED passed. The corrective build, GitHub evidence, and original public AF-4 verification ZIP have explicit revision or artifact identity. Beta onboarding and delivery remain separately open."
+    }
+  ],
+  "findings": [
+    {
+      "severity": "medium",
+      "description": "AF-4 could retain charges for messages consumed during SDK negotiation. The corrective legacy admission and delivery lifecycle now give every frame a terminal disposition.",
+      "resolved": true
+    },
+    {
+      "severity": "medium",
+      "description": "AF-4 exposed SDK negotiation beyond its verified installed compatibility range. The corrective transport only negotiates legacy MCP 2025-11-25.",
+      "resolved": true
+    },
+    {
+      "severity": "low",
+      "description": "The corrective engineering build retains 0.6.0 metadata. A formal beta candidate needs a distinct prerelease version and renewed artifact verification before delivery.",
+      "resolved": false
+    },
+    {
+      "severity": "low",
+      "description": "The separately locked upstream audit reports one Hono AWS Lambda adapter advisory. The verified filesystem fixture runs over local stdio.",
+      "resolved": false
+    }
+  ],
+  "blockers": [
+    "Independent external Linux onboarding on the frozen formal beta candidate is outstanding.",
+    "Separate owner approval for formal beta delivery is outstanding."
+  ],
+  "deviations": [],
+  "changed_paths": [
+    "README.md",
+    "artifacts/AF-4/release_verification.md",
+    "checks/installed-cli.mjs",
+    "docs/ARCHITECTURE.md",
+    "docs/execution/beta_transport_handoff.json",
+    "docs/standards/api_rules.md",
+    "src/stdio.ts",
+    "test/mcp.test.ts",
+    "test/stdio.test.ts"
+  ]
+}
