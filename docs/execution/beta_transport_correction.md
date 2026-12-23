@@ -21,7 +21,7 @@ Runtime paths are `src/stdio.ts` and `src/cli.ts` if wiring needs adjustment. Ve
 
 ## Release decisions
 
-The owner directed removal of `artifacts/AF-4/agent-firewall-c9628f2-linux-verification.zip` from the branch tip and controlled access for future bundles. Update the adjacent checksum index and release record to reflect the deletion while preserving the evidence archive, original execution report and historical digests. The earlier artifact was publicly downloadable and remains in Git history. The owner authorized committing and pushing the corrective candidate to the existing draft PR #30, including its automatic preview, after successful local checks and independent review.
+The owner revised the earlier removal decision and directed that the AF-4 verification ZIP remain publicly accessible as evidence associated with draft PR #30. Retain the ZIP, checksum index, archives and original execution report. Record the public availability and separate beta approval requirement in `artifacts/AF-4/release_verification.md`. The owner authorized committing and pushing the corrective candidate to the existing draft PR #30, including its automatic preview, after successful local checks and independent review.
 
 This correction is an engineering candidate. Formal beta delivery needs a distinct prerelease package version and a candidate-specific bundle, audit and review. Store candidate packages outside the public Git branch for future controlled distribution.
 
