@@ -6,6 +6,8 @@ import { mappedProxy } from "./proxy.ts";
 import contract from "./read-contract.json" with { type: "json" };
 
 const limit = 4096;
+// In Unicode mode, valid surrogate pairs are matched as single code points.
+const unpairedSurrogate = /[\uD800-\uDFFF]/u;
 
 export function readText(result: unknown) {
   if (!(hasExactKeys(result, "content", "structuredContent") ||
@@ -14,7 +16,7 @@ export function readText(result: unknown) {
   const item = result.content[0];
   if (!hasExactKeys(item, "type", "text") || item.type !== "text" || typeof item.text !== "string"
       || !hasExactKeys(result.structuredContent, "content") || result.structuredContent.content !== item.text
-      || Buffer.byteLength(item.text) > limit) throw new Error("Invalid file result");
+      || Buffer.byteLength(item.text) > limit || unpairedSurrogate.test(item.text)) throw new Error("Invalid file result");
   return item.text;
 }
 
