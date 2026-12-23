@@ -2,7 +2,7 @@
 
 ## Implemented
 
-The [milestone history](context/roadmap.md) covers the scripted dashboard, embeddable gateway, local MCP sessions, proxy, Linux filesystem integration and v0.6 CLI. The [product guide](PRODUCT.md) describes supported behavior. Strict root validation and session-scoped replacement detection were committed in `70a4da8`. The locked Linux fixture uses filesystem server 2.4.3. [Root validation evidence](execution/test_evidence.md#strict-root-validation) · [2.4.3 compatibility evidence](execution/test_evidence.md#filesystem-server-243-compatibility)
+The [milestone history](context/roadmap.md) covers the scripted dashboard, embeddable gateway, local MCP sessions, proxy, Linux filesystem integration and v0.6 CLI. The [product guide](PRODUCT.md) describes supported behavior. Strict root validation and session-scoped replacement detection were committed in `70a4da8`. The locked Linux fixture uses filesystem server 2.5.0. [Root validation evidence](execution/test_evidence.md#strict-root-validation) · [2.4.3 compatibility evidence](execution/test_evidence.md#filesystem-server-243-compatibility)
 
 The [December 12 technical baseline](TECHNICAL_BASELINE.md) records local results for the hardening work on top of `4441902` with filesystem server 2.4.1. [Hosted CI on `35193a5`](https://github.com/fsoaz/agentfirewall/actions/runs/49198005577) passed all four jobs, including the Linux filesystem and installed CLI checks with the 2.4.3 fixture.
 

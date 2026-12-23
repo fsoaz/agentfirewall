@@ -167,10 +167,11 @@ require("node:module").syncBuiltinESMExports();
   policy.upstream.entry = candidate;
   const beforeIdentityChecks = events().length;
   for (const [name, version, executable] of [
-    ["wrong", "2.4.3", "dist/index.js"],
+    ["wrong", "2.5.0", "dist/index.js"],
     ["@modelcontextprotocol/server-filesystem", "2.4.1", "dist/index.js"],
     ["@modelcontextprotocol/server-filesystem", "2.4.2", "dist/index.js"],
     ["@modelcontextprotocol/server-filesystem", "2.4.3", "wrong.js"],
+    ["@modelcontextprotocol/server-filesystem", "2.5.0", "wrong.js"],
   ]) {
     writeFileSync(join(fake, "package.json"), JSON.stringify({ name, version, bin: { "mcp-server-filesystem": executable } }));
     save();
@@ -179,7 +180,7 @@ require("node:module").syncBuiltinESMExports();
   }
   // A package claiming the right identity must still pass live discovery.
   writeFileSync(join(fake, "package.json"), JSON.stringify({ type: "module", name: "@modelcontextprotocol/server-filesystem",
-    version: "2.4.3", bin: { "mcp-server-filesystem": "dist/index.js" } }));
+    version: "2.5.0", bin: { "mcp-server-filesystem": "dist/index.js" } }));
   const synthetic = new URL("../examples/upstream.ts", import.meta.url).href;
   const sdk = import.meta.resolve("@modelcontextprotocol/server/stdio");
   writeFileSync(candidate, `import { serveStdio } from ${JSON.stringify(sdk)};
