@@ -1,7 +1,5 @@
 {
-  "protocol_version": "2.0",
   "task_id": "AF-4",
-  "handoff_revision": "e77ef65aabbce18317acd0df8987cf5f4927d6e3",
   "result_commit": "c9628f2ee38ef53d4b066e937740398b412c5c73",
   "status": "blocked",
   "checks": [
@@ -48,7 +46,6 @@
     "checks/installed-cli.mjs",
     "docs/ARCHITECTURE.md",
     "docs/execution/beta_assessment.md",
-    "docs/execution/beta_handoff.json",
     "docs/execution/beta_release_notes.md",
     "docs/standards/api_rules.md",
     "docs/standards/testing.md",

@@ -7,10 +7,8 @@ controlled Linux Codex CLI pilot for candidate `35193a50924852228b39039086381670
 
 | Record | Reference |
 | --- | --- |
-| Repository and mode | `fsoaz/agentfirewall`, Critical |
-| Framework | Engineering Squad v1.0.0 at `34661fc260c660f2c576df95f9426c0deb985d257aeca0f252043e2bc3240f95` |
+| Repository | `fsoaz/agentfirewall` |
 | Specification | `ccc82831fb5e8b7171b351de6c57dc291d47fc2a` |
-| Handoff | `34582ca8f6ee1e3f50001bb86b8f92236c8e44f7` |
 | Pilot evidence commit | `0583c5c9d09944a7b36c44e3f0a03628f28a79fe` |
 | Independent technical decision | Fourth independent review of 2026-12-18, supplied by the owner in the AF-2 conversation. V1–V5 passed. AF2-SEC-01 was resolved in the tested scope. |
 | Owner delivery decision | AF-2 conversation, 2026-12-18. “Aprovo o encerramento formal do af-2 no candidato 35193a5” |
@@ -36,6 +34,6 @@ are outside this decision.
 ## Retained records
 
 - [Completed execution report](execution-report-completed.json)
-- [Audit evidence archive](AF-2-audit-evidence.zip) with the original report,
-  review records, redacted events, Git bundle, and supplemental checks
-- Audit archive SHA-256 `b0734adae0b07e355c0dc71562711a85b3bfe41a1aa0f715d7e0c1ea5bd2844d`
+- [Audit evidence archive](AF-2-audit-evidence.zip) with execution reports,
+  review records, redacted events, and supplemental checks
+- Audit archive SHA-256 `fb1c3aa1e14d8baa111768bb82d5982d2908ad95d1a13e9cee89f0271fc82364`

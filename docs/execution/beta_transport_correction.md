@@ -1,8 +1,8 @@
 # AF-5 — Beta transport correction
 
-The owner approved the focused correction after reviewing draft PR #30 at `35fab3ec20cc75518a8302e1e677413eb6be338c`. The prior Critical work remains archived as AF-4. This amendment reopens its input accounting and installed protocol-boundary findings and preserves the original candidate, approvals, results and digests. The Engineering Squad pin is v1.0.2 at `1e321a422023baa00ba3239f1211d00b9a3f8b0a3c1383359cca7e3871fb5cd0`. [Shared review](https://chatgpt.com/s/t_6b2bb91ac8c08191a4ebbc0cd593e2a8) · [AF-4 specification](beta_plan.md) · [Archived AF-4 outcome](../../artifacts/AF-4/release_verification.md)
+The owner approved the focused correction after reviewing draft PR #30 at `35fab3ec20cc75518a8302e1e677413eb6be338c`. The prior work remains archived as AF-4. This amendment reopens its input accounting and installed protocol-boundary findings and preserves the original candidate, approvals, results and digests. [Shared review](https://chatgpt.com/s/t_6b2bb91ac8c08191a4ebbc0cd593e2a8) · [AF-4 specification](beta_plan.md) · [Archived AF-4 outcome](../../artifacts/AF-4/release_verification.md)
 
-## Critical scope
+## Scope
 
 The transport can retain an input charge when SDK negotiation consumes a message without passing it to the server channel. The connection can close earlier than its pending workload warrants. The installed entry also accepts negotiation beyond the verified legacy revision. Correct both at the CLI-only downstream boundary and retain the SDK server and existing authorization gateway. The proposed transport change neither widens grants nor changes the upstream connection and filesystem checks.
 
@@ -17,11 +17,11 @@ Use the existing dependencies and keep EOF and signal behavior. Exercise the exa
 | AF-5-C — Preserve authorization, isolation and CLI contracts. | `REGRESSION`, `MINIMUM`, `LINUX`, `REVIEW` cover the full suite, builds on current and minimum Node, settled retention, Linux integration, installed CLI, and independent review of the candidate. Existing denied execution and uncertain-send guarantees remain prerequisites. |
 | AF-5-D — Keep the next beta decision traceable. | `PACKAGE` verifies the rebuilt package inventory and digest. `HOSTED` covers the exact reviewed correction if remote delivery is authorized. `ONBOARDING` and `DELIVERY` stay independent gates. |
 
-Runtime paths are `src/stdio.ts` and `src/cli.ts` if wiring needs adjustment. Verification paths are `test/stdio.test.ts`, `test/mcp.test.ts` and `checks/installed-cli.mjs`. Reconcile `README.md`, `docs/ARCHITECTURE.md` and `docs/standards/api_rules.md`. The plan and handoff live in `docs/execution/`. Reopen planning if a change affects supported host commitments, gateway or upstream behavior, or requires a dependency change.
+Runtime paths are `src/stdio.ts` and `src/cli.ts` if wiring needs adjustment. Verification paths are `test/stdio.test.ts`, `test/mcp.test.ts` and `checks/installed-cli.mjs`. Reconcile `README.md`, `docs/ARCHITECTURE.md` and `docs/standards/api_rules.md`. Reopen planning if a change affects supported host commitments, gateway or upstream behavior, or requires a dependency change.
 
 ## Release decisions
 
-The owner revised the earlier removal decision and directed that the AF-4 verification ZIP remain publicly accessible as evidence associated with draft PR #30. Retain the ZIP, checksum index, archives and original execution report. Record the public availability and separate beta approval requirement in `artifacts/AF-4/release_verification.md`. The owner authorized committing and pushing the corrective candidate to the existing draft PR #30, including its automatic preview, after successful local checks and independent review.
+The owner revised the earlier removal decision and directed that the AF-4 verification ZIP remain publicly accessible as evidence associated with draft PR #30. That decision concerned the ZIP available from the original evidence commit. Record the public availability and separate beta approval requirement in `artifacts/AF-4/release_verification.md`. The owner authorized committing and pushing the corrective candidate to the existing draft PR #30, including its automatic preview, after successful local checks and independent review.
 
 This correction is an engineering candidate. Formal beta delivery needs a distinct prerelease package version and a candidate-specific bundle, audit and review. Store candidate packages outside the public Git branch for future controlled distribution.
 

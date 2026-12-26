@@ -1,7 +1,5 @@
 {
-  "protocol_version": "2.0",
   "task_id": "AF-5",
-  "handoff_revision": "b20bf6434f3629bfff10f2ca6979aab52cbe10e0",
   "result_commit": "d4ca34b0b1444bbae2ed7509c5da5ed6297618f1",
   "status": "blocked",
   "checks": [
@@ -58,7 +56,7 @@
     {
       "id": "DELIVERY",
       "status": "NOT_RUN",
-      "evidence": "Authority covers the Critical corrective plan and draft PR update. Separate owner approval for formal beta delivery remains outstanding."
+      "evidence": "Authority covers the corrective plan and draft PR update. Separate owner approval for formal beta delivery remains outstanding."
     }
   ],
   "acceptance_evidence": [
@@ -115,7 +113,6 @@
     "artifacts/AF-4/release_verification.md",
     "checks/installed-cli.mjs",
     "docs/ARCHITECTURE.md",
-    "docs/execution/beta_transport_handoff.json",
     "docs/standards/api_rules.md",
     "src/stdio.ts",
     "test/mcp.test.ts",

@@ -1,6 +1,6 @@
 # AgentFirewall beta release notes draft
 
-**Status.** Candidate evidence and approvals pending. The candidate commit, tarball SHA-256, verified environment matrix, and decisions belong in the final delivery record. [Approved handoff](beta_handoff.json) · [Beta plan](beta_plan.md)
+**Status.** Candidate evidence and approvals pending. The candidate commit, tarball SHA-256, verified environment matrix, and decisions belong in the final delivery record. [Beta plan](beta_plan.md)
 
 ## Scope and planned changes
 
