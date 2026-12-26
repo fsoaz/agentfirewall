@@ -1,7 +1,5 @@
 {
-  "protocol_version": "2.0",
   "task_id": "AF-2",
-  "handoff_revision": "34582ca8f6ee1e3f50001bb86b8f92236c8e44f7",
   "result_commit": "0583c5c9d09944a7b36c44e3f0a03628f28a79fe",
   "status": "completed",
   "checks": [

@@ -56,16 +56,7 @@ Preserve public API/report contracts, including reason codes, event references, 
 - Preserve existing behavior unless the requested change requires otherwise. Do not silently weaken security, change public contracts, broaden permissions, or introduce breaking changes.
 - Follow existing TypeScript/JavaScript conventions: two-space indentation, double quotes, semicolons, ESM, explicit `.ts` local TypeScript imports, camelCase functions/variables, PascalCase classes/types, strict TypeScript. Name Node tests `*.test.ts` and use behavior-based descriptions with `node:test` and `node:assert/strict`.
 - Preserve unrelated working-tree changes. Do not commit, push, merge, publish packages, or deploy unless authorized. Never bypass failing checks merely to obtain a passing result.
-
-## Engineering Squad workflow
-
-Use the separate private Engineering Squad checkout at [v1.0.2](https://github.com/fsoaz/engineering-squad/releases/tag/v1.0.2), pinned to `1e321a422023baa00ba3239f1211d00b9a3f8b0a3c1383359cca7e3871fb5cd0`. Verify the checkout against that commit and read its `AGENTS.md`, relevant Skills, and required references. Follow the [installation guide](https://github.com/fsoaz/engineering-squad/blob/v1.0.2/docs/installation.md) when refreshing local Skill packages. Follow AgentFirewall’s security invariants and verification requirements in this file.
-
-Formal handoffs and execution reports continue to use protocol `2.0`. Use the paired validator from the pinned revision. It rejects duplicate JSON fields at any depth and accepts literal square brackets in specification paths, allowed paths, and reported paths. Validate archived pairs with their recorded framework revision. See the [handoff protocol](https://github.com/fsoaz/engineering-squad/blob/v1.0.2/protocols/engineering-handoff.md#validation).
-
-- **Fast:** Use one compact record for routine, reversible work. Record the base and framework revisions, authority, allowed paths, acceptance criteria, checks, and closeout evidence. See the [adoption task](docs/execution/current_task.md#engineering-squad-adoption-af-1).
-- **Standard:** Use a pinned specification, protocol 2.0 handoff and execution report, and review the actual diff and evidence against the criteria. Keep these records in the engineering workflow and follow the project’s existing public API and report contracts.
-- **Critical:** Use the Standard records for work involving authorization, permissions, sensitive data, irreversible effects, or uncertain material risk. Obtain explicit human planning approval before execution, an independent security review of the delivery candidate, and human delivery approval.
+- For work involving authorization, permissions, sensitive data, irreversible effects, or uncertain material risk, obtain explicit human planning approval before execution, an independent security review of the delivery candidate, and human delivery approval.
 
 ## Development commands
 

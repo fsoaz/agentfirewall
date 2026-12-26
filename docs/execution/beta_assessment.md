@@ -28,11 +28,10 @@ The filesystem observer counts MCP requests and responses. The operator-owned fi
 
 | Revision | Work | Review and evidence |
 | --- | --- | --- |
-| `df410a5` | Approved revised Critical specification with limits, compatibility and implementation order. | Owner approved the revised specification and separately authorized the local `fs/` branch and commits. |
-| `e77ef65` | Critical protocol 2.0 handoff for AF-4. | Pinned v1.0.2 Draft 2020-12 handoff validator passed. Independent verification applies to the actual candidate and evidence. |
+| `df410a5` | Approved revised specification with limits, compatibility and implementation order. | Owner approved the revised specification and separately authorized the local `fs/` branch and commits. |
 | `b1c0540` | Validate well-formed decoded filesystem text. | A separate Security Engineering agent implemented C1 and ran the locked Linux check. A fresh independent reviewer inspected the C diff, reran the type check, and found no blocker in C. Each invalid returned result had one independently observed authorized send and response, no retry, and a subsequent healthy read after reconnect. |
 
-The principal used native agent dispatch with distinct assignments covering Architecture, Backend, Security, QA, DevSecOps, Developer Experience, Product and Independent Review. Initial observation and implementation assignments are distinct from final independent review. The framework checkout and explicit skill reads were verified at v1.0.2. Native skill-selection telemetry was unavailable.
+The principal used native agent dispatch with distinct assignments covering Architecture, Backend, Security, QA, DevSecOps, Developer Experience, Product and Independent Review. Initial observation and implementation assignments are distinct from final independent review.
 
 ## Risk register
 

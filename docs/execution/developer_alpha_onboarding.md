@@ -12,10 +12,9 @@ Validate that a developer can install the frozen AgentFirewall v0.6.0 CLI in a f
 | Frozen artifact candidate | `3255c1c3690b0f97238164c8b46b99dff5536ae3` |
 | Frozen tarball SHA-256 | `9c6aef0800d76edc2f16de4222ccf86d0df1684342f7afab2750aab5ac6e4c9b` |
 | Delivery ZIP SHA-256 | `0f775c150d9e648ca184bc64ee678b84fd3411e00ccb6b6f1bb2eb5f218d656e` |
-| Framework for onboarding | Engineering Squad v1.0.2 at `1e321a422023baa00ba3239f1211d00b9a3f8b0a3c1383359cca7e3871fb5cd0` |
 | Owner decisions | The owner volunteered to perform onboarding and later approved [closing Developer Alpha](#owner-closeout) on that evidence. |
 
-The owner run exercises the current supported setup. The broader external check assesses whether a developer outside the project can follow the same instructions. Changes to host permissions or the use of sensitive data require separate Critical planning. The formal Standard handoff remains pending until the specification has a Git revision and a participant is confirmed for the external run.
+The owner run exercises the current supported setup. The broader external check assesses whether a developer outside the project can follow the same instructions. Changes to host permissions or the use of sensitive data require separate planning approval.
 
 ## Owner walkthrough
 
@@ -157,7 +156,7 @@ On 2026-12-22, Codex rehearsed onboarding on Fedora 45 x86-64 as an unprivileged
 - **Decision and authority** — On 2026-12-22, the project owner replied “Yes close developer alpha” after being asked whether the owner run was sufficient to close v0.6.0. The decision closes Developer Alpha for candidate `3255c1c3690b0f97238164c8b46b99dff5536ae3` on the documented owner-run evidence.
 - **Original evidence** — The [acceptance table](#acceptance-evidence) records the owner run and assistance for ALPHA-A–D and ALPHA-V1–V4. The external results for those criteria and checks remain `NOT_RUN`. GitHub CLI confirmed issue #27 was open with zero replies at closeout.
 - **Residual risk and scope** — An external developer has yet to demonstrate that the instructions work on another Linux setup without project assistance. Issue #27 remains open for that evidence. The [AF-3 publication condition](../../artifacts/AF-3-delivery-0.6.0/delivery.md) and separate owner authorization for a public prerelease still apply. A replacement package requires its own verification and disposition.
-- **Fast record** — Local documentation closeout at AgentFirewall base `0eeaac6863c2dbc1f642613f78f471b2908e1ce1` under Engineering Squad v1.0.2 at the revision above. Allowed paths are this record, `docs/ROADMAP.md`, and `docs/execution/current_task.md`. Verify that all three cite the same disposition, that the original outcomes and artifact checksums match, and that the local links and changed paths pass review.
+- **Documentation scope** — The closeout updated this record, `docs/ROADMAP.md`, and `docs/execution/current_task.md` from base `0eeaac6863c2dbc1f642613f78f471b2908e1ce1`.
 - **Verification** — The diff was limited to the three documented paths. Local links, heading anchors, all eight rendered shell examples, artifact checksums, and ZIP integrity passed. The owner and maintainer evidence and all four external `NOT_RUN` outcomes match the onboarding worktree record.
 
 ### GitHub tester issue
@@ -175,10 +174,10 @@ I’m looking for one Linux developer to try a fresh install of AgentFirewall an
 
 Please reply with your Linux distribution and architecture, Node and npm versions, MCP host, the install and diagnostic results, both read outcomes, and any step that needed help. Omit credentials, personal paths, file contents, and raw logs.
 
-### Fast preparation record
+### Onboarding preparation
 
 - **Authority and scope** — The owner directed Codex to proceed with Developer Alpha completion. Preparation covered reversible local documentation and a synthetic rehearsal.
-- **Starting point** — `main` at `0eeaac6863c2dbc1f642613f78f471b2908e1ce1`. The framework and package revisions are recorded above.
+- **Starting point** — `main` at `0eeaac6863c2dbc1f642613f78f471b2908e1ce1`. The package revision is recorded above.
 - **Allowed and changed paths** — `docs/execution/developer_alpha_onboarding.md` in the onboarding worktree. With filesystem approval, repaired the extracted synthetic consumer's `firewall.json`, backed it up as `firewall.node22.bak`, and installed the verified Node 24 binary at `upstream/.node24/bin/node`.
 - **Acceptance and evidence** — The owner transcript identified two documentation gaps. The owner verified `doctor` with the temporary policy. Codex copied the byte-verified Node 24.23.0 binary into the consumer and changed only `upstream.node`. Both `validate` and `doctor` passed on the original policy path after the repair. Link and Bash syntax checks passed. Both policy-writing examples ran in a disposable consumer, and the recovered policy passed both diagnostics.
 - **Disposition** — Owner onboarding complete for the frozen candidate. The approved GitHub tester issue points to the same verified public ZIP. External onboarding results remain pending. [GitHub issue #27](https://github.com/fsoaz/agentfirewall/issues/27)

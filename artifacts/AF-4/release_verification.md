@@ -6,7 +6,7 @@ The recorded candidate is `c9628f2ee38ef53d4b066e937740398b412c5c73`. Its tree i
 
 ## Public artifact availability
 
-The AF-4 verification ZIP was committed to the public AgentFirewall repository in authorized evidence commit `35fab3e`, associated with draft PR #30. It is publicly downloadable through GitHub regardless of the pull request's draft status.
+The AF-4 verification ZIP was committed to the public AgentFirewall repository in authorized evidence commit `35fab3e`, associated with draft PR #30. It is publicly downloadable through GitHub regardless of the pull request's draft status. The local `verification-evidence.zip` is a redacted copy of the evidence archive.
 
 The owner confirmed that the ZIP may remain available as verification evidence. It remains an unreleased verification candidate. Formal beta delivery, release endorsement and production-readiness claims require separate approval and evidence. Independent external onboarding and explicit owner approval for formal beta delivery remain outstanding.
 
@@ -40,10 +40,8 @@ GitHub Dependabot alerts and private vulnerability reporting were observed disab
 
 ## Review records
 
-The approved specification and Critical handoff are pinned at `df410a5f0f7edfecd006399a00298f7868bf1c68` and `e77ef65aabbce18317acd0df8987cf5f4927d6e3`. The paired execution report records open gates against the same result. Logs, inventories, advisory reports, hosted job metadata and source tree identity are retained in the accompanying evidence archive. [Protocol execution report](execution-report.json) · [Critical handoff](../../docs/execution/beta_handoff.json)
+The approved specification is pinned at `df410a5f0f7edfecd006399a00298f7868bf1c68`. The execution report records open gates for the candidate. Logs, inventories, advisory reports, hosted job metadata and source tree identity are retained in the accompanying evidence archive. [Execution report](execution-report.json) · [Beta plan](../../docs/execution/beta_plan.md)
 
 ## Evidence archive closeout
 
 The owner authorized the evidence commit and push to `fs/agentfirewall-beta` in draft PR #30. The scope is `artifacts/AF-4/`. The archive records the source candidate and the checks observed before this evidence commit. Attaching evidence to the PR preserves the original candidate SHA and tarball digest.
-
-The closeout uses the pinned Engineering Squad v1.0.2 Fast record for reversible evidence-only work. Check archive integrity and internal hashes, scan archive contents for secrets, validate the original protocol pair, and verify that the commit adds only the AF-4 files. The beta gate disposition remains open as recorded above.
